@@ -28,7 +28,10 @@ function getRecap(username, quick) {
   if (!entry || entry.expires <= Date.now()) {
     if (cache.size >= 100) cache.delete(cache.keys().next().value);
     entry = { expires: Date.now() + 600_000 };
-    entry.preview = buildPreview(username, now).catch((error) => {
+    entry.preview = buildPreview(username, now).then((preview) => {
+      entry.resolvedPreview = preview;
+      return preview;
+    }).catch((error) => {
       if (cache.get(key) === entry) cache.delete(key);
       throw error;
     });
@@ -60,7 +63,43 @@ createServer(async (request, response) => {
     const asset = assets.get(url.pathname);
     if (!asset) return json(response, 404, { error: 'Page not found.' });
     const [file, type] = asset;
-    const body = await readFile(new URL(`./public/${file}`, import.meta.url));
+    let body = await readFile(new URL(`./public/${file}`, import.meta.url));
+    if (url.pathname === '/') {
+      const shareUser = url.searchParams.get('user')?.trim() ?? '';
+      if (/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i.test(shareUser)) {
+        const year = new Date().getUTCFullYear();
+        const key = `${new Date().toISOString().slice(0, 10)}/${shareUser.toLowerCase()}`;
+        const cached = cache.get(key);
+        const escapeAttr = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let title = `@${shareUser}’s ${year} Git Replay — 15s Video`;
+        let description = `Watch @${shareUser}’s 15-second interactive GitHub year-in-review with soundtrack and real highlights.`;
+        let image = '';
+        if (cached?.resolvedPreview) {
+          const p = cached.resolvedPreview;
+          const total = new Intl.NumberFormat('en').format(p.total ?? 0);
+          title = `${p.profile.name}’s ${p.year} Git Replay (${total} contributions)`;
+          description = `Watch @${p.profile.login}’s full 15-second GitHub Replay — ${total} contributions, ${p.activeDays} active days, and ${p.longestStreak}d streak.`;
+          if (p.profile.avatar) image = p.profile.avatar;
+        }
+        const proto = request.headers['x-forwarded-proto'] || 'http';
+        const reqHost = request.headers['x-forwarded-host'] || request.headers.host || `${host}:${port}`;
+        const shareUrl = `${proto}://${reqHost}/?user=${encodeURIComponent(shareUser)}`;
+        const metaTags = [
+          `<meta property="og:type" content="website">`,
+          `<meta property="og:site_name" content="Git Replay">`,
+          `<meta property="og:title" content="${escapeAttr(title)}">`,
+          `<meta property="og:description" content="${escapeAttr(description)}">`,
+          `<meta property="og:url" content="${escapeAttr(shareUrl)}">`,
+          image ? `<meta property="og:image" content="${escapeAttr(image)}">` : '',
+          `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`,
+          `<meta name="twitter:title" content="${escapeAttr(title)}">`,
+          `<meta name="twitter:description" content="${escapeAttr(description)}">`,
+        ].filter(Boolean).join('\n  ');
+        const html = body.toString('utf8')
+          .replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(title)}</title>\n  ${metaTags}`);
+        body = Buffer.from(html, 'utf8');
+      }
+    }
     const headers = { 'Content-Type': type };
     if (type === 'audio/mpeg') {
       headers['Accept-Ranges'] = 'bytes';

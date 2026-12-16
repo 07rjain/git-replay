@@ -39,7 +39,11 @@ const canvasTilt = $('#canvas-tilt');
 const canvasDims = $('#canvas-dims');
 const studioStatus = $('#studio-status');
 const explorerEl = $('#explorer');
-const sharePngBtn = $('#share-png');
+const shareReplayBtn = $('#share-replay');
+const replayShareUrlInput = $('#replay-share-url');
+const replayShareBtn = $('#replay-share');
+const replayCurtain = $('#replay-curtain');
+let curtainPendingTrack = null;
 
 let recap = null;
 let avatar = null;
@@ -84,29 +88,37 @@ function syncAudioPills(state = audio.getState()) {
     if (label) label.textContent = state.playing ? state.track.label : 'Sound off';
     btn.setAttribute('aria-label', `Soundtrack: ${state.playing ? state.track.label : 'Sound off'}. Click to switch.`);
   });
+  if (recap && replayShareUrlInput) {
+    replayShareUrlInput.value = buildReplayShareUrl(recap.profile.login).href;
+  }
 }
 syncAudioPills();
 
-function canShareImage() {
-  try {
-    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
-      && navigator.canShare({ files: [new File([''], 'replay.png', { type: 'image/png' })] });
-  } catch {
-    return false;
+function canShareLink() {
+  return typeof navigator.share === 'function';
+}
+
+function buildReplayShareUrl(user) {
+  const url = new URL('/', location.origin);
+  url.searchParams.set('user', user);
+  const state = audio.getState();
+  const defaultTrack = recap ? deriveProfileStory(recap).archetype.defaultTrack : 'lofi';
+  if (state.playing && state.track.id !== 'off' && state.track.id !== defaultTrack) {
+    url.searchParams.set('track', state.track.id);
   }
+  return url;
 }
 
 function buildUrl(user, view = 'replay') {
+  if (view === 'replay') return buildReplayShareUrl(user);
   const url = new URL('/', location.origin);
   url.searchParams.set('user', user);
-  if (view === 'studio') {
-    const defaultPalette = recap ? deriveProfileStory(recap).archetype.defaultPalette : 'obsidian';
-    url.searchParams.set('view', 'studio');
-    if (card.style !== 'editorial') url.searchParams.set('style', card.style);
-    if (card.moment !== 'highlight') url.searchParams.set('moment', card.moment);
-    if (card.palette !== defaultPalette) url.searchParams.set('palette', card.palette);
-    if (card.format !== 'wide') url.searchParams.set('format', card.format);
-  }
+  const defaultPalette = recap ? deriveProfileStory(recap).archetype.defaultPalette : 'obsidian';
+  url.searchParams.set('view', 'studio');
+  if (card.style !== 'editorial') url.searchParams.set('style', card.style);
+  if (card.moment !== 'highlight') url.searchParams.set('moment', card.moment);
+  if (card.palette !== defaultPalette) url.searchParams.set('palette', card.palette);
+  if (card.format !== 'wide') url.searchParams.set('format', card.format);
   return url;
 }
 
@@ -207,7 +219,8 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
     if (targetView === 'studio') {
       openStudio(historyMode);
     } else {
-      openReplay(historyMode, userInitiated);
+      const requestedTrack = query?.get('track');
+      openReplay(historyMode, userInitiated, ['lofi', 'pulse'].includes(requestedTrack) ? requestedTrack : null);
     }
   } catch (err) {
     if (ctrl.signal.aborted) return;
@@ -392,10 +405,16 @@ function renderBeatMarkup(beat) {
       <div class="finale-stat"><strong>${formatNumber(activeDays)}</strong><span>Active days</span></div>
       <div class="finale-stat"><strong>${formatNumber(longestStreak)}d</strong><span>Longest streak</span></div>
     </div>
-    <button class="cta-btn finale-cta" id="finale-open-studio" type="button">
-      <span>Open Share Studio</span>
-      ${icon('arrow_forward')}
-    </button>
+    <div class="finale-actions">
+      <button class="cta-btn finale-cta" id="finale-copy-link" type="button">
+        ${icon('link')}
+        <span>Copy 15s replay link</span>
+      </button>
+      <button class="hud-pill finale-studio" id="finale-open-studio" type="button">
+        <span>Explore full stats</span>
+        ${icon('arrow_forward')}
+      </button>
+    </div>
   </div>`;
 }
 
@@ -470,10 +489,37 @@ function tickReplay(ts) {
   replayRaf = requestAnimationFrame(tickReplay);
 }
 
-function openReplay(historyMode = 'push', userInitiated = true) {
+function showSharedCurtain(preferredTrack) {
+  const story = beats[0]?.story ?? deriveProfileStory(recap);
+  curtainPendingTrack = preferredTrack ?? story.archetype.defaultTrack ?? 'lofi';
+  $('#curtain-kicker').textContent = `${recap.year} GIT REPLAY · 15 SECONDS`;
+  $('#curtain-profile').innerHTML = `${recap.profile.avatar ? `<img src="${escapeHtml(recap.profile.avatar)}" alt="" width="56" height="56">` : ''}<div><strong>${escapeHtml(recap.profile.name)}</strong><span>@${escapeHtml(recap.profile.login)}</span></div>`;
+  $('#curtain-title').innerHTML = `${escapeHtml(recap.profile.name)}’s <em>${recap.year} in code.</em>`;
+  $('#curtain-sub').textContent = story.signatureLine;
+  replayCurtain.hidden = false;
+  $('#curtain-play-sound').focus({ preventScroll: true });
+}
+
+function dismissCurtain({ withSound = true } = {}) {
+  if (replayCurtain.hidden) return;
+  replayCurtain.hidden = true;
+  replayPaused = false;
+  beatElapsed = 0;
+  lastFrameTs = 0;
+  syncPauseUi();
+  if (withSound) {
+    audio.startForReplay({ userInitiated: true, preferredTrack: curtainPendingTrack });
+  }
+  enterBeat(0);
+  replayStage.focus({ preventScroll: true });
+}
+
+function openReplay(historyMode = 'push', userInitiated = true, requestedTrack = null) {
   activeView = 'replay';
   beats = buildReplayBeats(recap);
-  replayPaused = reduceMotion.matches;
+  const needsCurtain = !userInitiated && !reduceMotion.matches;
+  replayPaused = reduceMotion.matches || needsCurtain;
+  replayCurtain.hidden = true;
   coverEl.hidden = true;
   studioEl.hidden = true;
   replayEl.hidden = false;
@@ -483,8 +529,15 @@ function openReplay(historyMode = 'push', userInitiated = true) {
   renderProgressRail();
   syncPauseUi();
   enterBeat(0);
-  replayStage.focus({ preventScroll: true });
-  audio.startForReplay({ userInitiated, preferredTrack: beats[0]?.story?.archetype?.defaultTrack ?? null });
+
+  const preferredTrack = requestedTrack ?? beats[0]?.story?.archetype?.defaultTrack ?? null;
+  if (needsCurtain) {
+    audio.startForReplay({ userInitiated: false, preferredTrack });
+    showSharedCurtain(preferredTrack);
+  } else {
+    replayStage.focus({ preventScroll: true });
+    audio.startForReplay({ userInitiated, preferredTrack });
+  }
 
   stopReplayLoop();
   lastFrameTs = 0;
@@ -504,11 +557,13 @@ function togglePause() {
 
 function openStudio(historyMode = 'replace') {
   stopReplayLoop();
+  replayCurtain.hidden = true;
   activeView = 'studio';
   coverEl.hidden = true;
   replayEl.hidden = true;
   studioEl.hidden = false;
-  sharePngBtn.hidden = !canShareImage();
+  shareReplayBtn.hidden = !canShareLink();
+  if (replayShareUrlInput) replayShareUrlInput.value = buildReplayShareUrl(recap.profile.login).href;
   studioStatus.textContent = '';
 
   if (historyMode === 'push') history.pushState(null, '', buildUrl(recap.profile.login, 'studio'));
@@ -599,14 +654,38 @@ async function exportCard(share = false) {
   }
 }
 
-async function copyShareLink(btn) {
-  const url = buildUrl(recap.profile.login, 'studio').href;
+async function copyReplayShareLink(btn, { resetLabel = 'Copy replay link', announceInStudio = false } = {}) {
+  const url = buildReplayShareUrl(recap.profile.login).href;
   try {
     await navigator.clipboard.writeText(url);
-    btn.innerHTML = `${icon('link')}<span>Link copied</span>`;
-    studioStatus.textContent = 'Exact card link copied to clipboard.';
+    if (btn) {
+      clearTimeout(btn._resetTimer);
+      btn.innerHTML = `${icon('link')}<span>Replay link copied</span>`;
+      btn._resetTimer = setTimeout(() => {
+        btn.innerHTML = `${icon('link')}<span>${resetLabel}</span>`;
+      }, 2400);
+    }
+    if (announceInStudio) studioStatus.textContent = 'Full 15-second replay link copied to clipboard.';
+    audio.playTick(1.2);
   } catch {
-    window.prompt('Copy this share link', url);
+    window.prompt('Copy this 15-second replay link', url);
+  }
+}
+
+async function shareReplayNative() {
+  const url = buildReplayShareUrl(recap.profile.login).href;
+  const story = deriveProfileStory(recap);
+  try {
+    await navigator.share({
+      title: `${recap.profile.name}’s ${recap.year} Git Replay`,
+      text: `${story.signatureLine} — Watch the 15-second GitHub Replay:`,
+      url,
+    });
+    studioStatus.textContent = 'Replay link shared.';
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      copyReplayShareLink($('#copy-link'), { resetLabel: 'Copy replay link', announceInStudio: true });
+    }
   }
 }
 
@@ -851,15 +930,22 @@ progressRail.addEventListener('click', (e) => {
 
 replayStage.addEventListener('click', (e) => {
   if (e.target.closest('#finale-open-studio')) openStudio('push');
+  const copyBtn = e.target.closest('#finale-copy-link');
+  if (copyBtn) copyReplayShareLink(copyBtn, { resetLabel: 'Copy 15s replay link' });
 });
+
+replayShareBtn.addEventListener('click', (e) => copyReplayShareLink(e.currentTarget, { resetLabel: 'Share replay' }));
+$('#curtain-play-sound').addEventListener('click', () => dismissCurtain({ withSound: true }));
+$('#curtain-play-muted').addEventListener('click', () => dismissCurtain({ withSound: false }));
 
 $$('.audio-pill').forEach((btn) => btn.addEventListener('click', () => audio.cycleTrack()));
 
 $('#studio-home').addEventListener('click', () => showCover('push'));
 $('#studio-replay').addEventListener('click', () => openReplay('push', true));
 $('#download-png').addEventListener('click', () => exportCard(false));
-sharePngBtn.addEventListener('click', () => exportCard(true));
-$('#copy-link').addEventListener('click', (e) => copyShareLink(e.currentTarget));
+shareReplayBtn.addEventListener('click', () => shareReplayNative());
+$('#copy-link').addEventListener('click', (e) => copyReplayShareLink(e.currentTarget, { resetLabel: 'Copy replay link', announceInStudio: true }));
+replayShareUrlInput.addEventListener('click', () => replayShareUrlInput.select());
 
 $('.studio-controls').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-card-choice]');
@@ -870,7 +956,6 @@ $('.studio-controls').addEventListener('click', (e) => {
   card[key] = value;
   renderStudioControls();
   repaintCanvas();
-  $('#copy-link').innerHTML = `${icon('link')}<span>Copy share link</span>`;
   studioStatus.textContent = '';
   history.replaceState(null, '', buildUrl(recap.profile.login, 'studio'));
   audio.playTick(1.15);
@@ -889,7 +974,11 @@ explorerEl.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   if (activeView !== 'replay') return;
-  if (e.key === ' ') { e.preventDefault(); togglePause(); }
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (!replayCurtain.hidden) dismissCurtain({ withSound: true });
+    else togglePause();
+  }
   if (e.key === 'ArrowRight') {
     e.preventDefault();
     if (beatIndex < beats.length - 1) enterBeat(beatIndex + 1, { playClick: true });
@@ -920,8 +1009,9 @@ function openFromLocation() {
   }
   if (recap?.profile.login.toLowerCase() === user.toLowerCase()) {
     loadCardFromQuery(query);
+    const requestedTrack = query.get('track');
     if (view === 'studio') openStudio('none');
-    else openReplay('none', false);
+    else openReplay('none', false, ['lofi', 'pulse'].includes(requestedTrack) ? requestedTrack : null);
   } else {
     startProfile(user, { historyMode: 'replace', targetView: view, query, userInitiated: false });
   }

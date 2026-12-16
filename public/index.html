@@ -34,7 +34,7 @@
       <section class="cover-copy" aria-labelledby="cover-title">
         <p class="eyebrow">WIDESCREEN GITHUB RECAP · ZERO ADS · INSTANT STUDIO</p>
         <h1 class="cover-title" id="cover-title">Your year in <em>code,</em> replayed.</h1>
-        <p class="cover-lede">Enter any GitHub username for a 15-second widescreen story with music and motion, then craft a custom share card backed by your real activity.</p>
+        <p class="cover-lede">Enter any GitHub username for a personalized 15-second widescreen replay with music and motion, then grab one link to share the whole video.</p>
 
         <form class="lookup-form" id="lookup" novalidate>
           <div class="command-bar">
@@ -122,6 +122,10 @@
           <span class="hud-profile" id="replay-profile"></span>
         </div>
         <div class="hud-right">
+          <button class="hud-pill hud-share" id="replay-share" type="button" aria-label="Copy link to share full 15-second replay">
+            <span class="material-symbols-rounded" aria-hidden="true">link</span>
+            <span>Share replay</span>
+          </button>
           <button class="hud-pill" id="replay-pause" type="button" aria-label="Pause replay">
             <span class="material-symbols-rounded" aria-hidden="true">pause</span>
             <span>Pause</span>
@@ -139,6 +143,22 @@
     </header>
 
     <main class="replay-stage" id="replay-stage" tabindex="-1"></main>
+
+    <div class="replay-curtain" id="replay-curtain" hidden>
+      <div class="curtain-card">
+        <p class="eyebrow" id="curtain-kicker">15-SECOND GITHUB REPLAY</p>
+        <div class="curtain-profile" id="curtain-profile"></div>
+        <h2 class="curtain-title" id="curtain-title">Ready to watch.</h2>
+        <p class="curtain-sub" id="curtain-sub"></p>
+        <div class="curtain-actions">
+          <button class="cta-btn curtain-play" id="curtain-play-sound" type="button">
+            <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
+            <span>Play 15s replay</span>
+          </button>
+          <button class="ghost-btn curtain-muted" id="curtain-play-muted" type="button">Watch muted</button>
+        </div>
+      </div>
+    </div>
 
     <footer class="replay-controls">
       <div class="replay-arrows">
@@ -188,10 +208,22 @@
         <div class="studio-stage-col">
           <div class="stage-header">
             <div>
-              <p class="eyebrow">SHARE STUDIO · LIVE HIGH-DPI EXPORT</p>
-              <h1 class="studio-heading" id="studio-heading" tabindex="-1">Craft your <em>card.</em></h1>
+              <p class="eyebrow">SHARE FULL 15S REPLAY · OPTIONAL CARD EXPORT</p>
+              <h1 class="studio-heading" id="studio-heading" tabindex="-1">Share your <em>replay.</em></h1>
             </div>
             <span class="canvas-dims" id="canvas-dims">1600 × 900 PNG</span>
+          </div>
+
+          <div class="replay-link-box" aria-label="Shareable 15-second replay link">
+            <div class="replay-link-row">
+              <span class="material-symbols-rounded" aria-hidden="true">link</span>
+              <input id="replay-share-url" type="text" readonly aria-label="Full 15-second replay share link">
+              <button class="cta-btn" id="copy-link" type="button">
+                <span class="material-symbols-rounded" aria-hidden="true">link</span>
+                <span>Copy replay link</span>
+              </button>
+            </div>
+            <p class="replay-link-note">Anyone with this link watches your full 15-second replay with soundtrack and highlights.</p>
           </div>
 
           <div class="canvas-stage" id="canvas-stage">
@@ -202,17 +234,13 @@
           </div>
 
           <div class="studio-actions">
-            <button class="cta-btn" id="download-png" type="button">
-              <span class="material-symbols-rounded" aria-hidden="true">download</span>
-              <span>Download PNG</span>
-            </button>
-            <button class="secondary-btn" id="share-png" type="button" hidden>
+            <button class="secondary-btn" id="share-replay" type="button" hidden>
               <span class="material-symbols-rounded" aria-hidden="true">share</span>
-              <span>Share image</span>
+              <span>Share replay</span>
             </button>
-            <button class="secondary-btn" id="copy-link" type="button">
-              <span class="material-symbols-rounded" aria-hidden="true">link</span>
-              <span>Copy share link</span>
+            <button class="secondary-btn" id="download-png" type="button">
+              <span class="material-symbols-rounded" aria-hidden="true">download</span>
+              <span>Save card PNG</span>
             </button>
           </div>
           <p class="studio-status" id="studio-status" role="status" aria-live="polite"></p>
@@ -260,7 +288,7 @@
     <h2 id="about-title">Real public data, zero sign-in.</h2>
     <p>Enter any GitHub username to play a 15-second widescreen recap of the current calendar year through today (UTC). Your contribution calendar and busiest month power the opening story immediately while annual stats and year-over-year comparisons load in the background.</p>
     <p>GitHub’s calendar can include anonymized private contribution counts. Repository highlights, pull requests, issues, and reviews come from your public activity timeline, and time-of-day windows use up to 100 recent public GitHub events (UTC).</p>
-    <p>In the Share Studio, switch between three distinct card layouts (Editorial, Bento, Poster), five colorways, and four formats including 16:9 widescreen PNGs. Copying a link preserves your exact choices.</p>
+    <p>Use Copy replay link from the Replay HUD, Finale, or Studio to share the full 15-second animated story with soundtrack. You can also customize and save a static PNG card in three styles if you want one.</p>
   </dialog>
 </body>
 </html>
