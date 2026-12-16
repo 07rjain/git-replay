@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c10">
+  <meta name="description" content="A 15-second widescreen story of your GitHub year, paired with a live studio to craft and share custom recap cards.">
+  <title>Git Replay — Your GitHub year in 15 seconds</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,500,0,0&icon_names=arrow_back,arrow_forward,arrow_outward,close,download,link,pause,play_arrow,replay,share,skip_next,volume_off,volume_up&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/script.js"></script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- 1. LANDING COVER -->
+  <div class="cover" id="cover">
+    <header class="cover-bar shell">
+      <a class="brand" href="/" aria-label="Git Replay home">
+        <span class="brand-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-name">Git <em>Replay</em></span>
+      </a>
+      <div class="cover-meta">
+        <span class="edition-tag"><i aria-hidden="true"></i> <span data-year>2026</span> EDITION</span>
+        <button class="ghost-btn" type="button" data-about>How it works <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span></button>
+      </div>
+    </header>
+
+    <main class="cover-main shell">
+      <section class="cover-copy" aria-labelledby="cover-title">
+        <p class="eyebrow">WIDESCREEN GITHUB RECAP · ZERO ADS · INSTANT STUDIO</p>
+        <h1 class="cover-title" id="cover-title">Your year in <em>code,</em> replayed.</h1>
+        <p class="cover-lede">Enter any GitHub username for a 15-second widescreen story with music and motion, then craft a custom share card backed by your real activity.</p>
+
+        <form class="lookup-form" id="lookup" novalidate>
+          <div class="command-bar">
+            <label class="username-wrap" for="username">
+              <span class="at-sign" aria-hidden="true">@</span>
+              <span class="sr-only">GitHub username</span>
+              <input id="username" name="user" placeholder="github-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required aria-describedby="lookup-message">
+            </label>
+            <button class="cta-btn" type="submit" id="lookup-submit">
+              <span>Play my <span data-year>2026</span></span>
+              <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
+            </button>
+          </div>
+          <p class="lookup-message" id="lookup-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="sample-strip" aria-label="Try a live GitHub profile">
+          <span class="sample-label">TRY LIVE</span>
+          <button class="sample-chip run-profile" type="button" data-user="torvalds">
+            <img src="https://avatars.githubusercontent.com/u/1024025?v=4&amp;s=64" width="22" height="22" alt="">
+            <span>@torvalds</span>
+          </button>
+          <button class="sample-chip run-profile" type="button" data-user="sindresorhus">
+            <img src="https://avatars.githubusercontent.com/u/170270?v=4&amp;s=64" width="22" height="22" alt="">
+            <span>@sindresorhus</span>
+          </button>
+          <button class="sample-chip run-profile" type="button" data-user="gaearon">
+            <img src="https://avatars.githubusercontent.com/u/810438?v=4&amp;s=64" width="22" height="22" alt="">
+            <span>@gaearon</span>
+          </button>
+        </div>
+
+        <p class="trust-note">Public GitHub activity · No sign-in required · Real repo highlights</p>
+      </section>
+
+      <aside class="cover-showcase" aria-label="Preview of Git Replay share card styles">
+        <div class="showcase-halo" aria-hidden="true"></div>
+        <button type="button" class="mini-card mini-poster run-profile" data-user="sindresorhus" aria-label="Preview Poster style with Sindre Sorhus">
+          <span class="mini-top"><span>POSTER</span><span>2026</span></span>
+          <strong class="mini-big">428 repos</strong>
+          <span class="mini-sub">Touched in one peak month</span>
+          <span class="mini-dots" id="cover-grid-a" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="mini-card mini-bento run-profile" data-user="torvalds" aria-label="Preview Bento style with Linus Torvalds">
+          <span class="mini-top"><span>BENTO</span><span>16:9</span></span>
+          <div class="mini-bento-grid">
+            <div class="mini-tile accent"><span>STREAK</span><strong>104d</strong></div>
+            <div class="mini-tile"><span>COMMITS</span><strong>3,731</strong></div>
+          </div>
+          <span class="mini-bars" aria-hidden="true">
+            <i style="--h:38%"></i><i style="--h:52%"></i><i style="--h:44%"></i><i style="--h:68%"></i><i style="--h:59%"></i><i style="--h:100%" class="hi"></i><i style="--h:76%"></i><i style="--h:42%"></i>
+          </span>
+        </button>
+
+        <button type="button" class="mini-card mini-editorial run-profile" data-user="torvalds" aria-label="Play Linus Torvalds 15-second Git Replay">
+          <span class="mini-top"><span>✦ EDITORIAL · LIVE DEMO</span><span>15S REPLAY</span></span>
+          <div class="mini-user">
+            <img src="https://avatars.githubusercontent.com/u/1024025?v=4&amp;s=80" width="36" height="36" alt="">
+            <div><strong>Linus Torvalds</strong><small>@torvalds</small></div>
+          </div>
+          <strong class="mini-hero">GuitarPedal</strong>
+          <span class="mini-italic">195 commits in August</span>
+          <span class="mini-foot"><span>Play 15s story</span><span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span></span>
+        </button>
+      </aside>
+    </main>
+
+    <footer class="cover-footer shell">
+      <span>Git Replay</span>
+      <span>Crafted from public GitHub activity · Widescreen &amp; mobile ready</span>
+    </footer>
+  </div>
+
+  <!-- 2. 15-SECOND WIDESCREEN REPLAY STAGE -->
+  <section class="replay-shell" id="replay" hidden aria-label="15-second GitHub Replay" data-theme="paper">
+    <div class="replay-backdrop" aria-hidden="true"></div>
+    <header class="replay-hud">
+      <div class="progress-rail" id="progress-rail" role="tablist" aria-label="Replay beats"></div>
+      <div class="hud-bar">
+        <div class="hud-left">
+          <button class="hud-pill icon-only" id="replay-exit" type="button" aria-label="Back to home">
+            <span class="material-symbols-rounded" aria-hidden="true">close</span>
+          </button>
+          <span class="hud-profile" id="replay-profile"></span>
+        </div>
+        <div class="hud-right">
+          <button class="hud-pill" id="replay-pause" type="button" aria-label="Pause replay">
+            <span class="material-symbols-rounded" aria-hidden="true">pause</span>
+            <span>Pause</span>
+          </button>
+          <button class="hud-pill audio-pill" id="replay-audio" type="button" aria-label="Change soundtrack">
+            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="audio-label">Lofi Drift</span>
+          </button>
+          <button class="hud-pill hud-skip" id="replay-skip" type="button">
+            <span>Studio</span>
+            <span class="material-symbols-rounded" aria-hidden="true">skip_next</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="replay-stage" id="replay-stage" tabindex="-1"></main>
+
+    <footer class="replay-controls">
+      <div class="replay-arrows">
+        <button class="hud-pill icon-only" id="beat-prev" type="button" aria-label="Previous beat">
+          <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        </button>
+        <span class="beat-counter" id="beat-counter">01 / 05</span>
+        <button class="hud-pill icon-only" id="beat-next" type="button" aria-label="Next beat">
+          <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+      <p class="replay-hint">Space pause · ← → step · M sound</p>
+    </footer>
+  </section>
+
+  <!-- 3. WIDESCREEN SHARE STUDIO & DEEP-DIVE EXPLORER -->
+  <div class="studio-shell" id="studio" hidden>
+    <header class="studio-bar">
+      <div class="studio-bar-inner shell">
+        <div class="studio-bar-left">
+          <button class="ghost-btn" id="studio-home" type="button">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+            <span>New replay</span>
+          </button>
+          <span class="studio-profile" id="studio-profile"></span>
+        </div>
+        <div class="studio-bar-right">
+          <button class="pill-btn audio-pill" id="studio-audio" type="button" aria-label="Change soundtrack">
+            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="audio-label">Sound off</span>
+          </button>
+          <button class="pill-btn accent-pill" id="studio-replay" type="button">
+            <span class="material-symbols-rounded" aria-hidden="true">replay</span>
+            <span>Replay 15s</span>
+          </button>
+          <a class="ghost-btn" id="studio-source" target="_blank" rel="noreferrer">
+            <span>GitHub</span>
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="studio-main shell">
+      <!-- ZONE A: LIVE SHARE CARD STUDIO -->
+      <section class="card-studio" aria-labelledby="studio-heading">
+        <div class="studio-stage-col">
+          <div class="stage-header">
+            <div>
+              <p class="eyebrow">SHARE STUDIO · LIVE HIGH-DPI EXPORT</p>
+              <h1 class="studio-heading" id="studio-heading" tabindex="-1">Craft your <em>card.</em></h1>
+            </div>
+            <span class="canvas-dims" id="canvas-dims">1600 × 900 PNG</span>
+          </div>
+
+          <div class="canvas-stage" id="canvas-stage">
+            <div class="canvas-tilt" id="canvas-tilt">
+              <canvas id="share-canvas" role="img"></canvas>
+              <div class="canvas-sheen" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="studio-actions">
+            <button class="cta-btn" id="download-png" type="button">
+              <span class="material-symbols-rounded" aria-hidden="true">download</span>
+              <span>Download PNG</span>
+            </button>
+            <button class="secondary-btn" id="share-png" type="button" hidden>
+              <span class="material-symbols-rounded" aria-hidden="true">share</span>
+              <span>Share image</span>
+            </button>
+            <button class="secondary-btn" id="copy-link" type="button">
+              <span class="material-symbols-rounded" aria-hidden="true">link</span>
+              <span>Copy share link</span>
+            </button>
+          </div>
+          <p class="studio-status" id="studio-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <aside class="studio-controls" aria-label="Customize share card">
+          <div class="control-group">
+            <span class="control-label">CARD STYLE</span>
+            <div class="style-grid" id="style-options"></div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">MOMENT FOCUS</span>
+            <div class="chip-grid" id="moment-options"></div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">ASPECT RATIO</span>
+            <div class="chip-grid format-grid" id="format-options"></div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">COLORWAY</span>
+            <div class="palette-grid" id="palette-options"></div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ZONE B: DEEP-DIVE YEAR EXPLORER -->
+      <section class="explorer" id="explorer" aria-label="Full year breakdown"></section>
+    </main>
+
+    <footer class="cover-footer shell">
+      <span>Git Replay</span>
+      <span>Built directly from public GitHub activity · No ads, no login</span>
+    </footer>
+  </div>
+
+  <!-- ABOUT MODAL -->
+  <dialog id="about" aria-labelledby="about-title">
+    <button class="ghost-btn dialog-close" type="button" aria-label="Close">
+      <span class="material-symbols-rounded" aria-hidden="true">close</span>
+    </button>
+    <p class="eyebrow">HOW IT WORKS</p>
+    <h2 id="about-title">Real public data, zero sign-in.</h2>
+    <p>Enter any GitHub username to play a 15-second widescreen recap of the current calendar year through today (UTC). Your contribution calendar and busiest month power the opening story immediately while annual stats and year-over-year comparisons load in the background.</p>
+    <p>GitHub’s calendar can include anonymized private contribution counts. Repository highlights, pull requests, issues, and reviews come from your public activity timeline, and time-of-day windows use up to 100 recent public GitHub events (UTC).</p>
+    <p>In the Share Studio, switch between three distinct card layouts (Editorial, Bento, Poster), five colorways, and four formats including 16:9 widescreen PNGs. Copying a link preserves your exact choices.</p>
+  </dialog>
+</body>
+</html>
