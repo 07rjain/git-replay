@@ -361,16 +361,82 @@
     </footer>
   </div>
 
-  <!-- ABOUT MODAL -->
-  <dialog id="about" aria-labelledby="about-title">
-    <button class="ghost-btn dialog-close" type="button" aria-label="Close">
-      <span class="material-symbols-rounded" aria-hidden="true">close</span>
-    </button>
-    <p class="eyebrow">HOW YOUR DEV AURA SCORE WORKS</p>
-    <h2 id="about-title">100% real GitHub receipts. Zero fluff.</h2>
-    <p>Your <strong>0–100 Dev Aura Score</strong> is calculated deterministically from four signals in your public GitHub year: <strong>Consistency</strong> (30 pts, % of active days), <strong>Volume</strong> (30 pts, log-scaled contributions), <strong>Streak Power</strong> (20 pts, longest consecutive run), and <strong>Peak Impact</strong> (20 pts, busiest month &amp; repo reach).</p>
-    <p>Your persona verdict, rare badges, and 5-beat 15-second video are generated directly from your calendar, pinned repos, and peak-month activity in ~2 seconds while full annual stats and year-over-year comparisons hydrate silently in the background.</p>
-    <p>Copy one link to share the whole 15-second video with music, and challenge friends to drop their own handle and beat your score.</p>
+  <!-- HOW IT SCORES MODAL -->
+  <dialog id="about" class="how-dialog" aria-labelledby="about-title">
+    <div class="how-card" tabindex="-1" autofocus>
+      <div class="how-head">
+        <span class="how-badge">⚡ 0–100 SCORE FORMULA</span>
+        <button class="how-close dialog-close" type="button" aria-label="Close dialog">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <h2 class="how-title" id="about-title">Real GitHub receipts. <em>Zero fluff.</em></h2>
+      <p class="how-sub">Every score is deterministic math from your public GitHub calendar — no black-box AI guessing, no login required.</p>
+
+      <div class="how-grid" role="list" aria-label="Score breakdown">
+        <div class="how-pillar p-lime" role="listitem">
+          <div class="how-pillar-top">
+            <strong>Consistency</strong>
+            <span class="how-pts">30 PTS</span>
+          </div>
+          <p>Share of elapsed days you actually shipped code (maxes at 85%+ active).</p>
+        </div>
+        <div class="how-pillar p-cobalt" role="listitem">
+          <div class="how-pillar-top">
+            <strong>Volume</strong>
+            <span class="how-pts">30 PTS</span>
+          </div>
+          <p>Log-scaled public contributions across the year — rewards steady output without spam.</p>
+        </div>
+        <div class="how-pillar p-hot" role="listitem">
+          <div class="how-pillar-top">
+            <strong>Streak Power</strong>
+            <span class="how-pts">20 PTS</span>
+          </div>
+          <p>Longest consecutive daily streak on your calendar (maxes at 100d+).</p>
+        </div>
+        <div class="how-pillar p-pink" role="listitem">
+          <div class="how-pillar-top">
+            <strong>Peak Impact</strong>
+            <span class="how-pts">20 PTS</span>
+          </div>
+          <p>Your loudest month spike combined with how many repos you touched.</p>
+        </div>
+      </div>
+
+      <div class="how-tiers" aria-label="Grade tiers">
+        <span class="how-tiers-label">GRADE LADDER</span>
+        <div class="how-tier-row">
+          <span class="tier-chip t-splus"><b>S+</b> 92+</span>
+          <span class="tier-chip t-s"><b>S</b> 84+</span>
+          <span class="tier-chip t-aplus"><b>A+</b> 72+</span>
+          <span class="tier-chip"><b>A</b> 58+</span>
+          <span class="tier-chip"><b>B</b> 40+</span>
+          <span class="tier-chip"><b>C</b> 20+</span>
+          <span class="tier-chip t-g"><b>G</b> &lt;20</span>
+        </div>
+      </div>
+
+      <div class="how-receipt">
+        <span>Public GitHub data only</span>
+        <span>·</span>
+        <span>~2s load</span>
+        <span>·</span>
+        <span>One shareable 15s link</span>
+      </div>
+
+      <div class="how-actions">
+        <button class="how-cta" id="about-cta" type="button">
+          <span>DROP MY HANDLE</span>
+          <span class="material-symbols-rounded" aria-hidden="true">bolt</span>
+        </button>
+        <button class="how-secondary" id="about-try-sample" type="button">
+          <span>Watch @torvalds</span>
+          <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
+        </button>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

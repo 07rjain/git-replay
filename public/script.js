@@ -1172,8 +1172,21 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && activeView === 'replay' && !replayPaused) togglePause();
 });
 
-$('[data-about]').addEventListener('click', () => $('#about').showModal());
-$('.dialog-close').addEventListener('click', () => $('#about').close());
+const aboutDialog = $('#about');
+$('[data-about]').addEventListener('click', () => aboutDialog.showModal());
+$('.dialog-close').addEventListener('click', () => aboutDialog.close());
+aboutDialog.addEventListener('click', (e) => {
+  if (e.target === aboutDialog) aboutDialog.close();
+});
+$('#about-cta').addEventListener('click', () => {
+  aboutDialog.close();
+  inputEl.focus();
+  inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('#about-try-sample').addEventListener('click', () => {
+  aboutDialog.close();
+  startProfile('torvalds', { userInitiated: true });
+});
 
 function openFromLocation() {
   const query = new URLSearchParams(location.search);
