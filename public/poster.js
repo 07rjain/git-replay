@@ -433,8 +433,87 @@ export function deriveProfileStory(recap) {
     }
   }
 
+  // Verifiable 0–100 Dev Aura Score (4 transparent components from real calendar data)
+  const consistencyPts = total > 0 ? Math.min(30, Math.round((activeRate / 85) * 30)) : 0;
+  const volumePts = total > 0 ? Math.min(30, Math.round((Math.log10(total + 1) / Math.log10(3500)) * 30)) : 0;
+  const streakPts = longestStreak > 0 ? Math.min(20, Math.round((Math.log10(longestStreak + 1) / Math.log10(100)) * 20)) : 0;
+  const repoBonus = Math.min(10, Math.round(Math.log10((activity?.repoCount || (total > 0 ? 1 : 0)) + 1) * 5));
+  const peakBonus = peak?.count ? Math.min(10, Math.round(Math.log10(peak.count + 1) * 3.5)) : 0;
+  const impactPts = total > 0 ? Math.min(20, repoBonus + peakBonus) : 0;
+  const score = total === 0 ? 12 : Math.max(18, Math.min(99, consistencyPts + volumePts + streakPts + impactPts));
+
+  const tier = score >= 92
+    ? { grade: 'S+', label: 'MYTHIC', aura: '+9,900 AURA' }
+    : score >= 84
+      ? { grade: 'S', label: 'LOCKED IN', aura: '+5,400 AURA' }
+      : score >= 72
+        ? { grade: 'A+', label: 'COOKING', aura: '+2,800 AURA' }
+        : score >= 58
+          ? { grade: 'A', label: 'SOLID', aura: '+1,400 AURA' }
+          : score >= 40
+            ? { grade: 'B', label: 'CHILL', aura: '+600 AURA' }
+            : score >= 20
+              ? { grade: 'C', label: 'WARMING UP', aura: '+250 AURA' }
+              : { grade: 'G', label: 'GRASS TOUCHER', aura: '+100 PEACE' };
+
+  const personaMap = {
+    breakout: {
+      title: 'SIDE-QUEST LEGEND',
+      verdict: `Shipped ${leadShort || 'core work'} all ${peak?.name || year}, then casually dropped ${feature.big} for ${breakoutPct}% of the month. Unreal.`,
+    },
+    maintainer: {
+      title: 'TERMINALLY SHIPPED',
+      verdict: `${formatNumber(activity?.repoCount ?? 0)} repos touched in ${peak?.name || year} alone. Does your keyboard even cool down?`,
+    },
+    weekend: {
+      title: 'WEEKEND MENACE',
+      verdict: `${weekendShare}% of your commits landed on Saturdays & Sundays. Rest days are apparently optional.`,
+    },
+    focused: {
+      title: 'TUNNEL-VISION BUILDER',
+      verdict: `${leadShare}% of your ${peak?.name || year} commits went straight into ${leadShort || feature.big}. Zero side quests, pure lock-in.`,
+    },
+    comeback: {
+      title: 'MAIN CHARACTER ARC',
+      verdict: `Disappeared for ${comeback?.gapDays ?? 7} days in ${comeback?.gapMonth ?? year}, then locked back in for a ${comeback?.streakDays ?? 7}-day heater.`,
+    },
+    relentless: {
+      title: 'NO DAYS OFF',
+      verdict: `Showed up ${activeRate}% of ${year} with a ${formatNumber(longestStreak)}-day streak. Actual NPCs could never.`,
+    },
+    quiet: {
+      title: 'CERTIFIED GRASS TOUCHER',
+      verdict: `Zero public commits on the ${year} calendar. Either you live in stealth repos or you actually go outside.`,
+    },
+    builder: {
+      title: 'QUIET COOKER',
+      verdict: `${formatNumber(total)} contributions logged across ${formatNumber(activeDays)} active days. Low noise, real commits.`,
+    },
+  };
+  const persona = personaMap[archetype.id] ?? personaMap.builder;
+
+  const badges = [];
+  if (total === 0) {
+    badges.push('TOUCHED GRASS', 'STEALTH MODE');
+  } else {
+    if (longestStreak >= 100) badges.push('100D+ STREAK');
+    else if (longestStreak >= 30) badges.push('30D+ STREAK');
+    if (isBreakout) badges.push('SIDE-QUEST ARC');
+    if (isMaintainer) badges.push('MULTI-REPO DEMON');
+    if (weekendShare >= 30) badges.push('WEEKEND MENACE');
+    if (activeRate >= 85) badges.push('NO DAYS OFF');
+    if (peakDayMultiple && peakDayMultiple >= 5) badges.push(`${peakDayMultiple}× SPIKE DAY`);
+    if (comeback) badges.push('COMEBACK ARC');
+    if (languages[0]) badges.push(languages[0].toUpperCase());
+  }
+
   return {
     archetype,
+    score,
+    scoreBreakdown: { consistencyPts, volumePts, streakPts, impactPts },
+    tier,
+    persona,
+    badges: [...new Set(badges)].slice(0, 3),
     activeRate,
     weekendShare,
     topWeekday,
@@ -661,8 +740,8 @@ function drawEditorialCard(ctx, width, height, recap, frame, palette, avatar, st
   const topY = pad + 18;
   roundRect(ctx, pad, topY - 14, 14, 14, 3, palette.accent);
   fitText(ctx, 'GIT REPLAY', pad + 24, topY, { size: 20, weight: 700, family: 'JetBrains Mono', color: palette.text, max: 300 });
-  fitText(ctx, `${recap.year} EDITION · ${frame.name.toUpperCase()}`, width - pad, topY, {
-    size: 18, minSize: 13, weight: 600, family: 'JetBrains Mono', color: palette.muted, max: innerW * 0.55, align: 'right',
+  fitText(ctx, `SCORE ${story.score}/100 · ${story.tier.grade} TIER · ${story.persona.title}`, width - pad, topY, {
+    size: 17, minSize: 12, weight: 700, family: 'JetBrains Mono', color: palette.accent, max: innerW * 0.62, align: 'right',
   });
 
   // Top hairline
@@ -808,7 +887,7 @@ function drawBentoCard(ctx, width, height, recap, frame, palette, avatar, story)
     drawTile(pad, pad, col1W, topH, true);
     drawAvatar(ctx, pad + 32, pad + 32, 56, 16, avatar, recap.profile, palette);
     fitText(ctx, `@${recap.profile.login}`, pad + 102, pad + 58, { size: 22, weight: 700, family: 'JetBrains Mono', color: palette.inkOnAccent, max: col1W - 140 });
-    fitText(ctx, `GIT REPLAY · ${recap.year}`, pad + 102, pad + 82, { size: 15, weight: 600, family: 'JetBrains Mono', color: palette.inkOnAccent, max: col1W - 140 });
+    fitText(ctx, `${story.score}/100 · ${story.tier.grade} TIER · ${story.persona.title}`, pad + 102, pad + 82, { size: 14, minSize: 11, weight: 700, family: 'JetBrains Mono', color: palette.inkOnAccent, max: col1W - 140 });
     fitText(ctx, frame.name.toUpperCase(), pad + 32, pad + 158, { size: 17, weight: 700, family: 'JetBrains Mono', color: palette.inkOnAccent, max: col1W - 64 });
     fitText(ctx, frame.main, pad + 28, pad + 284, { size: 108, minSize: 44, weight: 800, family: 'Bricolage Grotesque', color: palette.inkOnAccent, max: col1W - 56 });
     wrapText(ctx, frame.unit, pad + 32, pad + 342, {
@@ -927,8 +1006,8 @@ function drawPosterCard(ctx, width, height, recap, frame, palette, avatar, story
 
   // Top masthead
   fitText(ctx, 'GIT REPLAY ARCHIVE', pad, pad + 14, { size: 19, weight: 700, family: 'JetBrains Mono', color: palette.accent, max: 360 });
-  fitText(ctx, `NO. ${recap.year} · @${recap.profile.login.toUpperCase()}`, width - pad, pad + 14, {
-    size: 18, weight: 600, family: 'JetBrains Mono', color: palette.muted, max: innerW * 0.55, align: 'right',
+  fitText(ctx, `SCORE ${story.score}/100 (${story.tier.grade}) · @${recap.profile.login.toUpperCase()}`, width - pad, pad + 14, {
+    size: 17, minSize: 12, weight: 700, family: 'JetBrains Mono', color: palette.accent, max: innerW * 0.6, align: 'right',
   });
 
   ctx.strokeStyle = palette.border;

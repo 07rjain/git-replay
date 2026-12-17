@@ -43,7 +43,12 @@ const shareReplayBtn = $('#share-replay');
 const replayShareUrlInput = $('#replay-share-url');
 const replayShareBtn = $('#replay-share');
 const replayCurtain = $('#replay-curtain');
+const confettiCanvas = $('#confetti-canvas');
+const auraBannerEl = $('#aura-banner');
+const coverVibeBtn = $('#cover-vibe-btn');
 let curtainPendingTrack = null;
+let confettiRaf = null;
+let scoreDropTriggered = false;
 
 let recap = null;
 let avatar = null;
@@ -75,7 +80,7 @@ for (const el of $$('[data-year]')) el.textContent = new Date().getUTCFullYear()
 const coverGridEl = $('#cover-grid-a');
 if (coverGridEl) {
   const sample = '012134210112344210121102344321012210123432110234312101';
-  const tones = ['#dfd9ca', '#f6c2b4', '#f7957c', '#fb6e4c', '#ff4d2d'];
+  const tones = ['#3c54ff', '#6279ff', '#8ea2ff', '#c8e970', '#d8ff3e'];
   coverGridEl.innerHTML = [...sample].map((c) => `<i style="--c:${tones[Number(c)]}"></i>`).join('');
 }
 
@@ -88,6 +93,11 @@ function syncAudioPills(state = audio.getState()) {
     if (label) label.textContent = state.playing ? state.track.label : 'Sound off';
     btn.setAttribute('aria-label', `Soundtrack: ${state.playing ? state.track.label : 'Sound off'}. Click to switch.`);
   });
+  if (coverVibeBtn) {
+    coverVibeBtn.dataset.playing = String(state.playing);
+    const lbl = coverVibeBtn.querySelector('.vibe-label');
+    if (lbl) lbl.textContent = state.playing ? `${state.track.label} · On` : 'Preview beat';
+  }
   if (recap && replayShareUrlInput) {
     replayShareUrlInput.value = buildReplayShareUrl(recap.profile.login).href;
   }
@@ -165,6 +175,7 @@ async function hydrateFullRecap() {
       card.moment = 'highlight';
     }
     if (activeView === 'studio') {
+      renderAuraBanner();
       renderStudioControls();
       repaintCanvas();
       renderExplorer();
@@ -236,6 +247,8 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
 
 function showCover(historyMode = 'push') {
   stopReplayLoop();
+  stopConfetti();
+  replayCurtain.hidden = true;
   audio.stop();
   quickRequest?.abort();
   detailsRequest?.abort();
@@ -397,9 +410,19 @@ function renderBeatMarkup(beat) {
   }
 
   return `<div class="beat beat-finale">
-    <p class="beat-kicker">THAT’S A WRAP, @${escapeHtml(profile.login.toUpperCase())}</p>
-    <h1 class="beat-title">${escapeHtml(feature.big)} <em>defined ${year}.</em></h1>
-    <p class="finale-stamp">${escapeHtml(story.signatureLine)}</p>
+    <p class="beat-kicker">⚡ ${year} DEV AURA VERDICT · @${escapeHtml(profile.login.toUpperCase())}</p>
+    <div class="score-hero-row">
+      <div class="score-slam-badge">
+        <strong>${escapeHtml(story.tier.grade)}</strong>
+        <span>${escapeHtml(story.tier.label)}</span>
+      </div>
+      <div>
+        <p class="score-number-big"><span data-score-target="${story.score}">${reduceMotion.matches ? story.score : 0}</span><small>/100</small></p>
+        <p class="beat-kicker" style="margin-top:4px">${escapeHtml(story.persona.title)} · ${escapeHtml(story.tier.aura)}</p>
+      </div>
+    </div>
+    <p class="finale-verdict">${escapeHtml(story.persona.verdict)}</p>
+    ${story.badges.length ? `<div class="finale-badges">${story.badges.map((b) => `<span>${escapeHtml(b)}</span>`).join('')}</div>` : ''}
     <div class="finale-grid">
       <div class="finale-stat"><strong>${formatNumber(total)}</strong><span>Contributions</span></div>
       <div class="finale-stat"><strong>${formatNumber(activeDays)}</strong><span>Active days</span></div>
@@ -411,11 +434,89 @@ function renderBeatMarkup(beat) {
         <span>Copy 15s replay link</span>
       </button>
       <button class="hud-pill finale-studio" id="finale-open-studio" type="button">
-        <span>Explore full stats</span>
+        <span>Full score &amp; stats</span>
         ${icon('arrow_forward')}
       </button>
+      <form class="finale-challenge" id="finale-challenge-form" novalidate>
+        <input name="user" placeholder="beat @${escapeHtml(profile.login)}?" aria-label="Enter another GitHub username to compare" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="submit">Go →</button>
+      </form>
     </div>
   </div>`;
+}
+
+function stopConfetti() {
+  cancelAnimationFrame(confettiRaf);
+  confettiRaf = null;
+  if (confettiCanvas) {
+    const ctx = confettiCanvas.getContext('2d');
+    ctx?.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+function launchConfetti() {
+  if (reduceMotion.matches || !confettiCanvas) return;
+  stopConfetti();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  confettiCanvas.width = Math.round(w * dpr);
+  confettiCanvas.height = Math.round(h * dpr);
+  const ctx = confettiCanvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const colors = ['#d8ff3e', '#ff4f1f', '#2b44ff', '#ff4fa3', '#ffffff', '#3bf5a5'];
+  const pieces = Array.from({ length: 78 }, (_, i) => {
+    const angle = (Math.PI * 1.15) + Math.random() * (Math.PI * 0.7);
+    const speed = 7 + Math.random() * 14;
+    return {
+      x: w * (0.25 + (i % 3) * 0.25) + (Math.random() - 0.5) * 90,
+      y: h * 0.48 + (Math.random() - 0.5) * 40,
+      vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 8,
+      vy: Math.sin(angle) * speed - 4,
+      size: 6 + Math.random() * 9,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.28,
+      color: colors[i % colors.length],
+      rect: i % 3 !== 0,
+      life: 1,
+    };
+  });
+
+  const step = () => {
+    ctx.clearRect(0, 0, w, h);
+    let alive = 0;
+    for (const p of pieces) {
+      p.vy += 0.34;
+      p.vx *= 0.99;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      p.life -= 0.011;
+      if (p.life <= 0 || p.y > h + 40) continue;
+      alive++;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.rect) {
+        ctx.fillRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (alive > 0 && activeView === 'replay') {
+      confettiRaf = requestAnimationFrame(step);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+      confettiRaf = null;
+    }
+  };
+  confettiRaf = requestAnimationFrame(step);
 }
 
 function enterBeat(index, { playClick = false } = {}) {
@@ -423,6 +524,8 @@ function enterBeat(index, { playClick = false } = {}) {
   beatElapsed = 0;
   spotlightTriggered = reduceMotion.matches;
   climaxRevealed = reduceMotion.matches;
+  scoreDropTriggered = false;
+  stopConfetti();
   const beat = beats[beatIndex];
   replayEl.dataset.theme = beat.theme;
   replayStage.innerHTML = renderBeatMarkup(beat);
@@ -432,6 +535,11 @@ function enterBeat(index, { playClick = false } = {}) {
   if (playClick) audio.playTick(1 + beatIndex * 0.08);
   if (beat.id === 'climax' && reduceMotion.matches) {
     audio.playRevealChime(beat.chimeVariant);
+  }
+  if (beat.id === 'finale') {
+    const score = beat.story?.score ?? 50;
+    audio.playScoreDrop(score >= 70);
+    launchConfetti();
   }
 }
 
@@ -474,6 +582,15 @@ function tickReplay(ts) {
       audio.playRevealChime(beat.chimeVariant);
     }
 
+    // Beat 5: live rolling Dev Aura Score counter
+    if (beat.id === 'finale' && !scoreDropTriggered) {
+      const p = Math.min(1, beatElapsed / 750);
+      const eased = 1 - (1 - p) ** 3;
+      const el = replayStage.querySelector('[data-score-target]');
+      if (el) el.textContent = String(Math.round(Number(el.dataset.scoreTarget) * eased));
+      if (p >= 1) scoreDropTriggered = true;
+    }
+
     updateRailProgress();
 
     if (beatElapsed >= beat.duration) {
@@ -492,10 +609,11 @@ function tickReplay(ts) {
 function showSharedCurtain(preferredTrack) {
   const story = beats[0]?.story ?? deriveProfileStory(recap);
   curtainPendingTrack = preferredTrack ?? story.archetype.defaultTrack ?? 'lofi';
-  $('#curtain-kicker').textContent = `${recap.year} GIT REPLAY · 15 SECONDS`;
-  $('#curtain-profile').innerHTML = `${recap.profile.avatar ? `<img src="${escapeHtml(recap.profile.avatar)}" alt="" width="56" height="56">` : ''}<div><strong>${escapeHtml(recap.profile.name)}</strong><span>@${escapeHtml(recap.profile.login)}</span></div>`;
-  $('#curtain-title').innerHTML = `${escapeHtml(recap.profile.name)}’s <em>${recap.year} in code.</em>`;
-  $('#curtain-sub').textContent = story.signatureLine;
+  $('#curtain-kicker').textContent = `${recap.year} DEV AURA REPLAY · 15S`;
+  $('#curtain-grade').textContent = `${story.tier.grade} · ${story.score}/100`;
+  $('#curtain-profile').innerHTML = `${recap.profile.avatar ? `<img src="${escapeHtml(recap.profile.avatar)}" alt="" width="58" height="58">` : ''}<div><strong>${escapeHtml(recap.profile.name)}</strong><span>@${escapeHtml(recap.profile.login)} · ${escapeHtml(story.persona.title)}</span></div>`;
+  $('#curtain-title').innerHTML = `Can you beat <em>${story.score}/100?</em>`;
+  $('#curtain-sub').textContent = story.persona.verdict;
   replayCurtain.hidden = false;
   $('#curtain-play-sound').focus({ preventScroll: true });
 }
@@ -569,6 +687,8 @@ function openStudio(historyMode = 'replace') {
   if (historyMode === 'push') history.pushState(null, '', buildUrl(recap.profile.login, 'studio'));
   if (historyMode === 'replace') history.replaceState(null, '', buildUrl(recap.profile.login, 'studio'));
 
+  stopConfetti();
+  renderAuraBanner();
   renderStudioControls();
   repaintCanvas();
   Promise.all([
@@ -851,6 +971,44 @@ function renderAnnualAndComparison() {
   return `${annualCard}${yoyCard}`;
 }
 
+function renderAuraBanner() {
+  if (!auraBannerEl || !recap) return;
+  const story = deriveProfileStory(recap);
+  const { consistencyPts, volumePts, streakPts, impactPts } = story.scoreBreakdown;
+  const meters = [
+    ['Consistency', consistencyPts, 30],
+    ['Volume', volumePts, 30],
+    ['Streak power', streakPts, 20],
+    ['Peak impact', impactPts, 20],
+  ];
+  auraBannerEl.innerHTML = `
+    <div class="aura-grade-box">
+      <strong>${escapeHtml(story.tier.grade)}</strong>
+      <span>${story.score} / 100</span>
+      <small>${escapeHtml(story.tier.aura)}</small>
+    </div>
+    <div class="aura-copy">
+      <p class="eyebrow">⚡ ${recap.year} DEV AURA VERDICT · ${escapeHtml(story.tier.label)}</p>
+      <h2>${escapeHtml(story.persona.title)}</h2>
+      <p>${escapeHtml(story.persona.verdict)}</p>
+      <div class="aura-meters">
+        ${meters.map(([lbl, pts, max]) => `<div class="aura-meter">
+          <div class="aura-meter-row"><span>${lbl}</span><strong>${pts}/${max}</strong></div>
+          <span class="aura-meter-track"><i style="--w:${Math.round(pts / max * 100)}%"></i></span>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="aura-challenge-card">
+      <span>⚡ BEAT THIS SCORE?</span>
+      <p>Drop another GitHub handle to see if they beat @${escapeHtml(recap.profile.login)}’s <strong>${story.score}/100</strong>.</p>
+      <form class="challenge-form" id="studio-challenge-form" novalidate>
+        <input name="user" placeholder="@friend-handle" aria-label="Enter a friend's GitHub username" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="submit">Check →</button>
+      </form>
+    </div>
+  `;
+}
+
 function renderFingerprintCard() {
   const story = deriveProfileStory(recap);
   if (!story.fingerprintFacts.length) return '';
@@ -933,6 +1091,24 @@ replayStage.addEventListener('click', (e) => {
   const copyBtn = e.target.closest('#finale-copy-link');
   if (copyBtn) copyReplayShareLink(copyBtn, { resetLabel: 'Copy 15s replay link' });
 });
+
+replayStage.addEventListener('submit', (e) => {
+  const form = e.target.closest('#finale-challenge-form');
+  if (!form) return;
+  e.preventDefault();
+  const nextUser = form.elements.user?.value?.trim();
+  if (nextUser) startProfile(nextUser, { userInitiated: true });
+});
+
+auraBannerEl?.addEventListener('submit', (e) => {
+  const form = e.target.closest('#studio-challenge-form');
+  if (!form) return;
+  e.preventDefault();
+  const nextUser = form.elements.user?.value?.trim();
+  if (nextUser) startProfile(nextUser, { userInitiated: true });
+});
+
+coverVibeBtn?.addEventListener('click', () => audio.togglePreview());
 
 replayShareBtn.addEventListener('click', (e) => copyReplayShareLink(e.currentTarget, { resetLabel: 'Share replay' }));
 $('#curtain-play-sound').addEventListener('click', () => dismissCurtain({ withSound: true }));

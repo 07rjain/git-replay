@@ -282,14 +282,55 @@ export function createAudioController(onChange = () => {}) {
     osc.stop(now + 0.06);
   }
 
+  function playScoreDrop(isHighTier = true) {
+    if (!playing || !audioTracks[trackIndex].src) return;
+    const audioCtx = ensureContext();
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime + 0.02;
+    const master = audioCtx.createGain();
+    master.gain.setValueAtTime(0.28, now);
+    master.connect(audioCtx.destination);
+
+    // Punchy celebratory synth fanfare stab for Beat 5 Score Drop
+    const notes = isHighTier ? [60, 64, 67, 72, 76] : [57, 60, 64, 69];
+    notes.forEach((midi, i) => {
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.type = i === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      const t = now + i * 0.036;
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(i === 0 ? 0.09 : 0.12, t + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      osc.connect(env);
+      env.connect(master);
+      osc.start(t);
+      osc.stop(t + 1.0);
+    });
+  }
+
+  async function togglePreview() {
+    userChosenTrack = true;
+    if (playing) {
+      pause();
+      return audioTracks[trackIndex];
+    }
+    const targetIdx = audioTracks[trackIndex].src ? trackIndex : 0;
+    await startTrack(targetIdx, { persist: true });
+    playTick(1.15);
+    return audioTracks[targetIdx];
+  }
+
   return {
     getState: () => ({ track: audioTracks[trackIndex], playing }),
     startForReplay,
     cycleTrack,
+    togglePreview,
     pause,
     resume,
     stop,
     playRevealChime,
+    playScoreDrop,
     playTick,
   };
 }

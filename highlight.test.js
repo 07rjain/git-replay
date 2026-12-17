@@ -88,4 +88,9 @@ test('deriveProfileStory personalizes archetypes, defaults, comeback arcs, and s
   const quiet = deriveProfileStory({ year: 2026, total: 0, activeDays: 0, longestStreak: 0, peak: null });
   assert.equal(quiet.archetype.id, 'quiet');
   assert.match(quiet.signatureLine, /CLEAN SLATE/);
+  assert.equal(quiet.score, 12);
+  assert.equal(quiet.persona.title, 'CERTIFIED GRASS TOUCHER');
+  assert.ok(breakout.score >= 90 && breakout.tier.grade === 'S+');
+  assert.equal(breakout.persona.title, 'SIDE-QUEST LEGEND');
+  assert.ok(maintainer.score >= 92 && maintainer.persona.title === 'TERMINALLY SHIPPED');
 });

@@ -3,115 +3,191 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0c10">
-  <meta name="description" content="A 15-second widescreen story of your GitHub year, paired with a live studio to craft and share custom recap cards.">
-  <title>Git Replay — Your GitHub year in 15 seconds</title>
+  <meta name="theme-color" content="#f7f4ea">
+  <meta name="description" content="Drop your GitHub @ for a 0–100 Dev Aura Score, brutal-honest verdict, and a 15-second beat-synced replay link to share.">
+  <title>Git Replay — Cooked or locked in? Get your 2026 Dev Aura</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,500,0,0&icon_names=arrow_back,arrow_forward,arrow_outward,close,download,link,pause,play_arrow,replay,share,skip_next,volume_off,volume_up&display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,600,0,0&icon_names=arrow_back,arrow_forward,arrow_outward,bolt,close,download,link,pause,play_arrow,replay,share,skip_next,volume_up&display=block" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/script.js"></script>
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
 
-  <!-- 1. LANDING COVER -->
+  <!-- 1. ACID-BRUTALIST GEN-Z LANDING COVER -->
   <div class="cover" id="cover">
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>✦ 2026 DEV AURA CHECK</span>
+        <span>COOKED OR LOCKED IN?</span>
+        <span>0–100 SCORE + GRADE</span>
+        <span>15S BEAT-SYNCED VIDEO</span>
+        <span>REAL GITHUB RECEIPTS</span>
+        <span>ZERO SIGN-IN · ZERO ADS</span>
+        <span>ONE LINK FOR THE GROUP CHAT</span>
+        <span>✦ 2026 DEV AURA CHECK</span>
+        <span>COOKED OR LOCKED IN?</span>
+        <span>0–100 SCORE + GRADE</span>
+        <span>15S BEAT-SYNCED VIDEO</span>
+        <span>REAL GITHUB RECEIPTS</span>
+        <span>ZERO SIGN-IN · ZERO ADS</span>
+        <span>ONE LINK FOR THE GROUP CHAT</span>
+      </div>
+    </div>
+
     <header class="cover-bar shell">
       <a class="brand" href="/" aria-label="Git Replay home">
         <span class="brand-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="brand-name">Git <em>Replay</em></span>
+        <span class="brand-name">GIT <em>REPLAY</em></span>
+        <span class="brand-year" data-year>2026</span>
       </a>
       <div class="cover-meta">
-        <span class="edition-tag"><i aria-hidden="true"></i> <span data-year>2026</span> EDITION</span>
-        <button class="ghost-btn" type="button" data-about>How it works <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span></button>
+        <button class="vibe-btn" id="cover-vibe-btn" type="button" data-playing="false" aria-label="Preview soundtrack beat">
+          <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="vibe-label">Preview beat</span>
+        </button>
+        <button class="brutal-ghost" type="button" data-about>
+          <span>How it scores</span>
+          <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+        </button>
       </div>
     </header>
 
     <main class="cover-main shell">
       <section class="cover-copy" aria-labelledby="cover-title">
-        <p class="eyebrow">WIDESCREEN GITHUB RECAP · ZERO ADS · INSTANT STUDIO</p>
-        <h1 class="cover-title" id="cover-title">Your year in <em>code,</em> replayed.</h1>
-        <p class="cover-lede">Enter any GitHub username for a personalized 15-second widescreen replay with music and motion, then grab one link to share the whole video.</p>
+        <div class="sticker-row">
+          <span class="sticker sticker-lime">⚡ 0–100 DEV AURA CHECK</span>
+          <span class="sticker sticker-pink">15S VIDEO REPLAY</span>
+        </div>
+
+        <h1 class="cover-title" id="cover-title">
+          Cooked or<br>
+          <span class="hl-swipe"><em>locked in?</em></span>
+        </h1>
+
+        <p class="cover-lede">
+          Drop any GitHub <strong>@handle</strong> to unlock your real <strong>0–100 Dev Aura Score</strong>, a spicy commit verdict, and a 15-second beat-synced replay link made for the group chat.
+        </p>
 
         <form class="lookup-form" id="lookup" novalidate>
           <div class="command-bar">
             <label class="username-wrap" for="username">
               <span class="at-sign" aria-hidden="true">@</span>
               <span class="sr-only">GitHub username</span>
-              <input id="username" name="user" placeholder="github-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required aria-describedby="lookup-message">
+              <input id="username" name="user" placeholder="your-github-handle" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required aria-describedby="lookup-message">
             </label>
-            <button class="cta-btn" type="submit" id="lookup-submit">
-              <span>Play my <span data-year>2026</span></span>
-              <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
+            <button class="brutal-cta" type="submit" id="lookup-submit">
+              <span>DROP MY SCORE</span>
+              <span class="material-symbols-rounded" aria-hidden="true">bolt</span>
             </button>
           </div>
           <p class="lookup-message" id="lookup-message" role="status" aria-live="polite"></p>
         </form>
 
-        <div class="sample-strip" aria-label="Try a live GitHub profile">
-          <span class="sample-label">TRY LIVE</span>
+        <div class="sample-strip" aria-label="Try live developer scores">
+          <span class="sample-label">STEAL A LIVE REPLAY →</span>
           <button class="sample-chip run-profile" type="button" data-user="torvalds">
-            <img src="https://avatars.githubusercontent.com/u/1024025?v=4&amp;s=64" width="22" height="22" alt="">
+            <img src="https://avatars.githubusercontent.com/u/1024025?v=4&amp;s=64" width="24" height="24" alt="">
             <span>@torvalds</span>
+            <em class="chip-grade">S+</em>
           </button>
           <button class="sample-chip run-profile" type="button" data-user="sindresorhus">
-            <img src="https://avatars.githubusercontent.com/u/170270?v=4&amp;s=64" width="22" height="22" alt="">
+            <img src="https://avatars.githubusercontent.com/u/170270?v=4&amp;s=64" width="24" height="24" alt="">
             <span>@sindresorhus</span>
+            <em class="chip-grade">S+</em>
           </button>
           <button class="sample-chip run-profile" type="button" data-user="gaearon">
-            <img src="https://avatars.githubusercontent.com/u/810438?v=4&amp;s=64" width="22" height="22" alt="">
+            <img src="https://avatars.githubusercontent.com/u/810438?v=4&amp;s=64" width="24" height="24" alt="">
             <span>@gaearon</span>
+            <em class="chip-grade hot">S</em>
           </button>
         </div>
 
-        <p class="trust-note">Public GitHub activity · No sign-in required · Real repo highlights</p>
+        <p class="trust-note">100% public GitHub receipts · Ready in ~2 seconds · Zero sign-in</p>
       </section>
 
-      <aside class="cover-showcase" aria-label="Preview of Git Replay share card styles">
-        <div class="showcase-halo" aria-hidden="true"></div>
-        <button type="button" class="mini-card mini-poster run-profile" data-user="sindresorhus" aria-label="Preview Poster style with Sindre Sorhus">
-          <span class="mini-top"><span>POSTER</span><span>2026</span></span>
-          <strong class="mini-big">428 repos</strong>
-          <span class="mini-sub">Touched in one peak month</span>
-          <span class="mini-dots" id="cover-grid-a" aria-hidden="true"></span>
-        </button>
+      <aside class="cover-showcase" aria-label="Interactive preview of live developer aura cards">
+        <span class="float-badge float-top" aria-hidden="true">REAL RECEIPTS ONLY ✦</span>
+        <span class="float-badge float-bot" aria-hidden="true">+9,900 AURA</span>
 
-        <button type="button" class="mini-card mini-bento run-profile" data-user="torvalds" aria-label="Preview Bento style with Linus Torvalds">
-          <span class="mini-top"><span>BENTO</span><span>16:9</span></span>
-          <div class="mini-bento-grid">
-            <div class="mini-tile accent"><span>STREAK</span><strong>104d</strong></div>
-            <div class="mini-tile"><span>COMMITS</span><strong>3,731</strong></div>
-          </div>
-          <span class="mini-bars" aria-hidden="true">
-            <i style="--h:38%"></i><i style="--h:52%"></i><i style="--h:44%"></i><i style="--h:68%"></i><i style="--h:59%"></i><i style="--h:100%" class="hi"></i><i style="--h:76%"></i><i style="--h:42%"></i>
+        <button type="button" class="deck-card deck-back-left run-profile" data-user="gaearon" aria-label="Play Dan Abramov 15-second replay">
+          <span class="deck-top"><span>@gaearon</span><span class="deck-pill dark">S TIER</span></span>
+          <strong class="deck-persona">WEEKEND MENACE</strong>
+          <span class="deck-sub">31% of commits on Sat &amp; Sun</span>
+          <span class="deck-bars" aria-hidden="true">
+            <i style="--h:34%"></i><i style="--h:56%"></i><i style="--h:42%"></i><i style="--h:100%" class="hi"></i><i style="--h:65%"></i><i style="--h:48%"></i>
           </span>
         </button>
 
-        <button type="button" class="mini-card mini-editorial run-profile" data-user="torvalds" aria-label="Play Linus Torvalds 15-second Git Replay">
-          <span class="mini-top"><span>✦ EDITORIAL · LIVE DEMO</span><span>15S REPLAY</span></span>
-          <div class="mini-user">
-            <img src="https://avatars.githubusercontent.com/u/1024025?v=4&amp;s=80" width="36" height="36" alt="">
-            <div><strong>Linus Torvalds</strong><small>@torvalds</small></div>
+        <button type="button" class="deck-card deck-back-right run-profile" data-user="sindresorhus" aria-label="Play Sindre Sorhus 15-second replay">
+          <span class="deck-top"><span>@sindresorhus</span><span class="deck-pill lime">99 / 100</span></span>
+          <strong class="deck-big">430 repos</strong>
+          <span class="deck-sub">TERMINALLY SHIPPED · SEP PEAK</span>
+          <span class="mini-dots" id="cover-grid-a" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="deck-card deck-front run-profile" data-user="torvalds" aria-label="Play Linus Torvalds 15-second replay">
+          <div class="deck-front-head">
+            <div class="deck-user">
+              <img src="https://avatars.githubusercontent.com/u/1024025?v=4&amp;s=80" width="42" height="42" alt="">
+              <div><strong>Linus Torvalds</strong><small>@torvalds · 98% ACTIVE</small></div>
+            </div>
+            <div class="deck-grade-stamp">
+              <strong>S+</strong>
+              <span>93/100</span>
+            </div>
           </div>
-          <strong class="mini-hero">GuitarPedal</strong>
-          <span class="mini-italic">195 commits in August</span>
-          <span class="mini-foot"><span>Play 15s story</span><span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span></span>
+
+          <span class="deck-tag">SIDE-QUEST LEGEND</span>
+          <strong class="deck-hero">GuitarPedal</strong>
+          <p class="deck-verdict">“Maintained linux all August, then casually dropped a GuitarPedal side quest. Unreal.”</p>
+
+          <div class="deck-foot">
+            <span class="deck-badges"><i>100D+ STREAK</i><i>C</i></span>
+            <span class="deck-play">Play 15s <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></span>
+          </div>
         </button>
       </aside>
     </main>
 
+    <!-- FUNKY 4-TILE LAUNCH STRIP -->
+    <section class="vibe-strip shell" aria-label="What happens in 15 seconds">
+      <article class="vibe-tile tile-lime">
+        <span class="tile-num">01 / SCORE</span>
+        <h2>0–100 Dev Aura &amp; Tier</h2>
+        <p>Weighted math across consistency, volume, streak power &amp; peak spikes. Are you S+ Mythic or Certified Grass Toucher?</p>
+      </article>
+      <article class="vibe-tile tile-cobalt">
+        <span class="tile-num">02 / VERDICT</span>
+        <h2>Spicy real-data roast</h2>
+        <p>Weekend Menace, Side-Quest Legend, Main Character Comeback Arc — written straight from your real GitHub calendar.</p>
+      </article>
+      <article class="vibe-tile tile-orange">
+        <span class="tile-num">03 / MOTION + SOUND</span>
+        <h2>15s beat-synced video</h2>
+        <p>Five color-shifting kinetic scenes, looping synth/lofi beats, climax sound drops, and a live score confetti burst.</p>
+      </article>
+      <article class="vibe-tile tile-ink">
+        <span class="tile-num">04 / FLEX</span>
+        <h2>One link. Full video.</h2>
+        <p>Copy one URL to drop in Discord, X, or WhatsApp. Anyone who opens it watches your full 15s replay and tries to beat your score.</p>
+      </article>
+    </section>
+
     <footer class="cover-footer shell">
-      <span>Git Replay</span>
-      <span>Crafted from public GitHub activity · Widescreen &amp; mobile ready</span>
+      <span><strong>GIT REPLAY</strong> · 2026 LAUNCH EDITION</span>
+      <span>Built from public GitHub receipts · Zero login · Zero ads</span>
     </footer>
   </div>
 
   <!-- 2. 15-SECOND WIDESCREEN REPLAY STAGE -->
   <section class="replay-shell" id="replay" hidden aria-label="15-second GitHub Replay" data-theme="paper">
     <div class="replay-backdrop" aria-hidden="true"></div>
+    <canvas class="confetti-canvas" id="confetti-canvas" aria-hidden="true"></canvas>
+
     <header class="replay-hud">
       <div class="progress-rail" id="progress-rail" role="tablist" aria-label="Replay beats"></div>
       <div class="hud-bar">
@@ -124,7 +200,7 @@
         <div class="hud-right">
           <button class="hud-pill hud-share" id="replay-share" type="button" aria-label="Copy link to share full 15-second replay">
             <span class="material-symbols-rounded" aria-hidden="true">link</span>
-            <span>Share replay</span>
+            <span>Share video</span>
           </button>
           <button class="hud-pill" id="replay-pause" type="button" aria-label="Pause replay">
             <span class="material-symbols-rounded" aria-hidden="true">pause</span>
@@ -135,7 +211,7 @@
             <span class="audio-label">Lofi Drift</span>
           </button>
           <button class="hud-pill hud-skip" id="replay-skip" type="button">
-            <span>Studio</span>
+            <span>Results</span>
             <span class="material-symbols-rounded" aria-hidden="true">skip_next</span>
           </button>
         </div>
@@ -146,16 +222,19 @@
 
     <div class="replay-curtain" id="replay-curtain" hidden>
       <div class="curtain-card">
-        <p class="eyebrow" id="curtain-kicker">15-SECOND GITHUB REPLAY</p>
+        <div class="curtain-top-row">
+          <span class="sticker sticker-lime" id="curtain-kicker">2026 DEV AURA REPLAY · 15S</span>
+          <span class="curtain-grade-chip" id="curtain-grade">S+ · 93/100</span>
+        </div>
         <div class="curtain-profile" id="curtain-profile"></div>
         <h2 class="curtain-title" id="curtain-title">Ready to watch.</h2>
         <p class="curtain-sub" id="curtain-sub"></p>
         <div class="curtain-actions">
-          <button class="cta-btn curtain-play" id="curtain-play-sound" type="button">
+          <button class="brutal-cta curtain-play" id="curtain-play-sound" type="button">
             <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
-            <span>Play 15s replay</span>
+            <span>PLAY 15S VIDEO WITH SOUND</span>
           </button>
-          <button class="ghost-btn curtain-muted" id="curtain-play-muted" type="button">Watch muted</button>
+          <button class="curtain-muted" id="curtain-play-muted" type="button">Watch muted</button>
         </div>
       </div>
     </div>
@@ -174,14 +253,14 @@
     </footer>
   </section>
 
-  <!-- 3. WIDESCREEN SHARE STUDIO & DEEP-DIVE EXPLORER -->
+  <!-- 3. SCORE RESULTS, SHARE LINK STUDIO & DEEP-DIVE EXPLORER -->
   <div class="studio-shell" id="studio" hidden>
     <header class="studio-bar">
       <div class="studio-bar-inner shell">
         <div class="studio-bar-left">
           <button class="ghost-btn" id="studio-home" type="button">
             <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-            <span>New replay</span>
+            <span>Home</span>
           </button>
           <span class="studio-profile" id="studio-profile"></span>
         </div>
@@ -203,13 +282,16 @@
     </header>
 
     <main class="studio-main shell">
-      <!-- ZONE A: LIVE SHARE CARD STUDIO -->
+      <!-- TOP AURA SCORE & VIRAL CHALLENGE HERO -->
+      <section class="aura-banner" id="aura-banner" aria-label="Dev Aura Score summary"></section>
+
+      <!-- ZONE A: SHARE FULL REPLAY LINK + OPTIONAL CARD STUDIO -->
       <section class="card-studio" aria-labelledby="studio-heading">
         <div class="studio-stage-col">
           <div class="stage-header">
             <div>
-              <p class="eyebrow">SHARE FULL 15S REPLAY · OPTIONAL CARD EXPORT</p>
-              <h1 class="studio-heading" id="studio-heading" tabindex="-1">Share your <em>replay.</em></h1>
+              <p class="eyebrow">SHARE FULL 15S VIDEO · OPTIONAL COLLECTIBLE CARD</p>
+              <h1 class="studio-heading" id="studio-heading" tabindex="-1">Drop your <em>replay link.</em></h1>
             </div>
             <span class="canvas-dims" id="canvas-dims">1600 × 900 PNG</span>
           </div>
@@ -223,7 +305,7 @@
                 <span>Copy replay link</span>
               </button>
             </div>
-            <p class="replay-link-note">Anyone with this link watches your full 15-second replay with soundtrack and highlights.</p>
+            <p class="replay-link-note">Anyone with this link watches your full 15-second replay with soundtrack, confetti score drop, and can test if they beat your score.</p>
           </div>
 
           <div class="canvas-stage" id="canvas-stage">
@@ -236,7 +318,7 @@
           <div class="studio-actions">
             <button class="secondary-btn" id="share-replay" type="button" hidden>
               <span class="material-symbols-rounded" aria-hidden="true">share</span>
-              <span>Share replay</span>
+              <span>Share replay link</span>
             </button>
             <button class="secondary-btn" id="download-png" type="button">
               <span class="material-symbols-rounded" aria-hidden="true">download</span>
@@ -246,7 +328,7 @@
           <p class="studio-status" id="studio-status" role="status" aria-live="polite"></p>
         </div>
 
-        <aside class="studio-controls" aria-label="Customize share card">
+        <aside class="studio-controls" aria-label="Customize collectible card">
           <div class="control-group">
             <span class="control-label">CARD STYLE</span>
             <div class="style-grid" id="style-options"></div>
@@ -273,9 +355,9 @@
       <section class="explorer" id="explorer" aria-label="Full year breakdown"></section>
     </main>
 
-    <footer class="cover-footer shell">
-      <span>Git Replay</span>
-      <span>Built directly from public GitHub activity · No ads, no login</span>
+    <footer class="cover-footer dark-footer shell">
+      <span><strong>GIT REPLAY</strong> · 2026</span>
+      <span>Built directly from public GitHub receipts · Zero login · Zero ads</span>
     </footer>
   </div>
 
@@ -284,11 +366,11 @@
     <button class="ghost-btn dialog-close" type="button" aria-label="Close">
       <span class="material-symbols-rounded" aria-hidden="true">close</span>
     </button>
-    <p class="eyebrow">HOW IT WORKS</p>
-    <h2 id="about-title">Real public data, zero sign-in.</h2>
-    <p>Enter any GitHub username to play a 15-second widescreen recap of the current calendar year through today (UTC). Your contribution calendar and busiest month power the opening story immediately while annual stats and year-over-year comparisons load in the background.</p>
-    <p>GitHub’s calendar can include anonymized private contribution counts. Repository highlights, pull requests, issues, and reviews come from your public activity timeline, and time-of-day windows use up to 100 recent public GitHub events (UTC).</p>
-    <p>Use Copy replay link from the Replay HUD, Finale, or Studio to share the full 15-second animated story with soundtrack. You can also customize and save a static PNG card in three styles if you want one.</p>
+    <p class="eyebrow">HOW YOUR DEV AURA SCORE WORKS</p>
+    <h2 id="about-title">100% real GitHub receipts. Zero fluff.</h2>
+    <p>Your <strong>0–100 Dev Aura Score</strong> is calculated deterministically from four signals in your public GitHub year: <strong>Consistency</strong> (30 pts, % of active days), <strong>Volume</strong> (30 pts, log-scaled contributions), <strong>Streak Power</strong> (20 pts, longest consecutive run), and <strong>Peak Impact</strong> (20 pts, busiest month &amp; repo reach).</p>
+    <p>Your persona verdict, rare badges, and 5-beat 15-second video are generated directly from your calendar, pinned repos, and peak-month activity in ~2 seconds while full annual stats and year-over-year comparisons hydrate silently in the background.</p>
+    <p>Copy one link to share the whole 15-second video with music, and challenge friends to drop their own handle and beat your score.</p>
   </dialog>
 </body>
 </html>
