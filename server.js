@@ -11,6 +11,7 @@ const assets = new Map([
   ['/script.js', ['script.js', 'text/javascript; charset=utf-8']],
   ['/poster.js', ['poster.js', 'text/javascript; charset=utf-8']],
   ['/audio.js', ['audio.js', 'text/javascript; charset=utf-8']],
+  ['/legends.js', ['legends.js', 'text/javascript; charset=utf-8']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
   ['/audio/lofi-drift.mp3', ['audio/lofi-drift.mp3', 'audio/mpeg']],
   ['/audio/night-pulse.mp3', ['audio/night-pulse.mp3', 'audio/mpeg']],

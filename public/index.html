@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,600,0,0&icon_names=arrow_back,arrow_forward,arrow_outward,bolt,close,download,link,pause,play_arrow,replay,share,skip_next,volume_up&display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,600,0,0&icon_names=arrow_back,arrow_forward,arrow_outward,bolt,close,download,link,pause,play_arrow,replay,search,share,shuffle,skip_next,volume_up&display=block" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/script.js"></script>
 </head>
@@ -104,6 +104,7 @@
             <span>@gaearon</span>
             <em class="chip-grade hot">S</em>
           </button>
+          <a class="sample-chip sample-jump" href="#legends">30 Legends ↓</a>
         </div>
 
         <p class="trust-note">100% public GitHub receipts · Ready in ~2 seconds · Zero sign-in</p>
@@ -152,6 +153,39 @@
         </button>
       </aside>
     </main>
+
+    <!-- OPEN-SOURCE LEGENDS HALL OF AURA -->
+    <section class="legends-section shell" id="legends" aria-labelledby="legends-title">
+      <div class="legends-head">
+        <div class="legends-title-group">
+          <div class="sticker-row">
+            <span class="sticker sticker-lime">★ 30 OPEN-SOURCE LEGENDS</span>
+            <span class="sticker sticker-cobalt">LIVE 15S REPLAYS</span>
+          </div>
+          <h2 class="legends-title" id="legends-title">
+            Watch the builders who <em>shaped the stack.</em>
+          </h2>
+          <p class="legends-sub">
+            From Linux, Python, and TypeScript to Vue, React, FastAPI, and llama.cpp — tap any creator to watch their real 2026 GitHub Replay and Dev Aura score.
+          </p>
+        </div>
+        <button class="legends-shuffle" id="legends-shuffle" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>
+          <span>Surprise me</span>
+        </button>
+      </div>
+
+      <div class="legends-toolbar">
+        <div class="legend-filters" id="legend-filters" role="tablist" aria-label="Filter open-source legends by category"></div>
+        <label class="legend-search" for="legend-search-input">
+          <span class="material-symbols-rounded" aria-hidden="true">search</span>
+          <span class="sr-only">Filter legends by name, handle, or project</span>
+          <input id="legend-search-input" type="search" placeholder="Filter by name, @handle, or project…" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+
+      <div class="legends-grid" id="legends-grid" aria-live="polite"></div>
+    </section>
 
     <!-- FUNKY 4-TILE LAUNCH STRIP -->
     <section class="vibe-strip shell" aria-label="What happens in 15 seconds">

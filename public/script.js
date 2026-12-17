@@ -1,4 +1,5 @@
 import { createAudioController } from './audio.js';
+import { LEGEND_CATEGORIES, OPEN_SOURCE_LEGENDS, legendAvatarUrl } from './legends.js';
 import {
   buildReplayBeats,
   cardStyles,
@@ -209,6 +210,7 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
   quickRequest = ctrl;
   inputEl.value = user;
   lookupSubmit.disabled = true;
+  setLegendLoading(user);
   setLookupStatus(`Fetching @${user}’s public GitHub activity…`);
 
   try {
@@ -248,6 +250,7 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
     if (quickRequest === ctrl) {
       quickRequest = null;
       lookupSubmit.disabled = false;
+      setLegendLoading(null);
     }
   }
 }
@@ -1168,6 +1171,142 @@ canvasStage.addEventListener('pointerleave', () => {
   canvasTilt.style.setProperty('--rx', '0deg');
   canvasTilt.style.setProperty('--ry', '0deg');
 });
+
+// --- OPEN-SOURCE LEGENDS HALL OF AURA ---
+const legendsGridEl = $('#legends-grid');
+const legendFiltersEl = $('#legend-filters');
+const legendSearchInput = $('#legend-search-input');
+const legendsShuffleBtn = $('#legends-shuffle');
+const categoryAccent = Object.fromEntries(LEGEND_CATEGORIES.map((c) => [c.id, c.accent || 'lime']));
+const categoryLabel = Object.fromEntries(LEGEND_CATEGORIES.map((c) => [c.id, c.label]));
+let legendCategory = 'all';
+let legendQuery = '';
+let loadingLegendUser = null;
+
+function setLegendLoading(user) {
+  loadingLegendUser = user ? user.toLowerCase() : null;
+  if (!legendsGridEl) return;
+  legendsGridEl.querySelectorAll('.legend-card').forEach((cardEl) => {
+    const isMatch = loadingLegendUser && cardEl.dataset.user.toLowerCase() === loadingLegendUser;
+    cardEl.classList.toggle('is-loading', Boolean(isMatch));
+    const pill = cardEl.querySelector('.legend-play');
+    if (pill) {
+      pill.innerHTML = isMatch
+        ? `<span>Loading…</span>`
+        : `<span>Play 15s</span>${icon('play_arrow')}`;
+    }
+  });
+}
+
+function renderLegendFilters() {
+  if (!legendFiltersEl) return;
+  legendFiltersEl.innerHTML = LEGEND_CATEGORIES.map((cat) => {
+    const count = cat.id === 'all'
+      ? OPEN_SOURCE_LEGENDS.length
+      : OPEN_SOURCE_LEGENDS.filter((l) => l.category === cat.id).length;
+    const active = legendCategory === cat.id;
+    return `<button class="legend-filter${active ? ' active' : ''}" type="button" role="tab" aria-selected="${active}" data-legend-cat="${cat.id}" data-accent="${cat.accent || 'ink'}">
+      <span>${escapeHtml(cat.label)}</span>
+      <em>${count}</em>
+    </button>`;
+  }).join('');
+}
+
+function renderLegendsGrid() {
+  if (!legendsGridEl) return;
+  const q = legendQuery.trim().toLowerCase();
+  const list = OPEN_SOURCE_LEGENDS.filter((item) => {
+    if (legendCategory !== 'all' && item.category !== legendCategory) return false;
+    if (!q) return true;
+    return item.name.toLowerCase().includes(q)
+      || item.user.toLowerCase().includes(q)
+      || item.work.toLowerCase().includes(q)
+      || (categoryLabel[item.category] || '').toLowerCase().includes(q);
+  });
+
+  if (!list.length) {
+    legendsGridEl.innerHTML = `<div class="legends-empty">
+      <p>No legend matched <strong>“${escapeHtml(legendQuery.trim())}”</strong> — drop any handle in the bar above to generate their live replay!</p>
+      <button class="legend-reset-btn" type="button" id="legend-reset-btn">Show all ${OPEN_SOURCE_LEGENDS.length} legends</button>
+    </div>`;
+    return;
+  }
+
+  legendsGridEl.innerHTML = list.map((item) => {
+    const accent = categoryAccent[item.category] || 'lime';
+    const isMatch = loadingLegendUser && item.user.toLowerCase() === loadingLegendUser;
+    const ghUrl = `https://github.com/${encodeURIComponent(item.user)}`;
+    return `<article class="legend-card accent-${accent}${isMatch ? ' is-loading' : ''}" data-user="${escapeHtml(item.user)}" role="button" tabindex="0" aria-label="Play ${escapeHtml(item.name)}'s 15-second GitHub Replay">
+      <div class="legend-card-top">
+        <div class="legend-person">
+          <img src="${escapeHtml(legendAvatarUrl(item.user))}" alt="" width="44" height="44" loading="lazy" decoding="async">
+          <div class="legend-names">
+            <strong>${escapeHtml(item.name)}</strong>
+            <small>@${escapeHtml(item.user)}</small>
+          </div>
+        </div>
+        <a class="legend-gh-link" href="${escapeHtml(ghUrl)}" target="_blank" rel="noreferrer" aria-label="View @${escapeHtml(item.user)} on GitHub" title="Open @${escapeHtml(item.user)} on GitHub">
+          ${icon('arrow_outward')}
+        </a>
+      </div>
+      <p class="legend-work">${escapeHtml(item.work)}</p>
+      <div class="legend-card-foot">
+        <span class="legend-cat-pill pill-${accent}">${escapeHtml(categoryLabel[item.category])}</span>
+        <span class="legend-play">${isMatch ? '<span>Loading…</span>' : `<span>Play 15s</span>${icon('play_arrow')}`}</span>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+if (legendFiltersEl && legendsGridEl) {
+  renderLegendFilters();
+  renderLegendsGrid();
+
+  legendFiltersEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-legend-cat]');
+    if (!btn) return;
+    legendCategory = btn.dataset.legendCat;
+    renderLegendFilters();
+    renderLegendsGrid();
+  });
+
+  legendSearchInput?.addEventListener('input', (e) => {
+    legendQuery = e.target.value;
+    renderLegendsGrid();
+  });
+
+  legendsGridEl.addEventListener('click', (e) => {
+    if (e.target.closest('.legend-gh-link')) return;
+    if (e.target.closest('#legend-reset-btn')) {
+      legendCategory = 'all';
+      legendQuery = '';
+      if (legendSearchInput) legendSearchInput.value = '';
+      renderLegendFilters();
+      renderLegendsGrid();
+      return;
+    }
+    const cardEl = e.target.closest('.legend-card');
+    if (cardEl?.dataset.user) startProfile(cardEl.dataset.user, { userInitiated: true });
+  });
+
+  legendsGridEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest('.legend-gh-link')) return;
+    const cardEl = e.target.closest('.legend-card');
+    if (cardEl?.dataset.user) {
+      e.preventDefault();
+      startProfile(cardEl.dataset.user, { userInitiated: true });
+    }
+  });
+
+  legendsShuffleBtn?.addEventListener('click', () => {
+    const pool = legendCategory === 'all'
+      ? OPEN_SOURCE_LEGENDS
+      : OPEN_SOURCE_LEGENDS.filter((l) => l.category === legendCategory);
+    const pick = pool[Math.floor(Math.random() * pool.length)] || OPEN_SOURCE_LEGENDS[0];
+    startProfile(pick.user, { userInitiated: true });
+  });
+}
 
 // --- EVENT WIRING ---
 $('#lookup').addEventListener('submit', (e) => {

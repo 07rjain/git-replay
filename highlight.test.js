@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildReplayBeats, cardStyles, deriveProfileStory, formats, headline, palettes, posterFrames } from './public/poster.js';
+import { LEGEND_CATEGORIES, OPEN_SOURCE_LEGENDS, legendAvatarUrl } from './public/legends.js';
 
 const month = { name: 'August', count: 596, month: '2026-08' };
 
@@ -93,4 +94,18 @@ test('deriveProfileStory personalizes archetypes, defaults, comeback arcs, and s
   assert.ok(breakout.score >= 90 && breakout.tier.grade === 'S+');
   assert.equal(breakout.persona.title, 'SIDE-QUEST LEGEND');
   assert.ok(maintainer.score >= 92 && maintainer.persona.title === 'TERMINALLY SHIPPED');
+});
+
+test('featured open-source legends roster contains 30 unique valid GitHub handles across defined categories', () => {
+  assert.equal(OPEN_SOURCE_LEGENDS.length, 30);
+  const validCategories = new Set(LEGEND_CATEGORIES.filter((c) => c.id !== 'all').map((c) => c.id));
+  const seen = new Set();
+  for (const legend of OPEN_SOURCE_LEGENDS) {
+    assert.match(legend.user, /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i);
+    assert.ok(!seen.has(legend.user.toLowerCase()), `duplicate handle ${legend.user}`);
+    seen.add(legend.user.toLowerCase());
+    assert.ok(validCategories.has(legend.category), `unknown category ${legend.category}`);
+    assert.ok(legend.name.length > 0 && legend.work.length > 0);
+    assert.equal(legendAvatarUrl(legend.user), `https://github.com/${encodeURIComponent(legend.user)}.png?size=96`);
+  }
 });
