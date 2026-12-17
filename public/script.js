@@ -561,6 +561,63 @@ function launchConfetti() {
   confettiRaf = requestAnimationFrame(step);
 }
 
+let scoreRollRaf = null;
+
+function stopScoreRoll() {
+  if (scoreRollRaf) {
+    cancelAnimationFrame(scoreRollRaf);
+    scoreRollRaf = null;
+  }
+}
+
+function animateFinaleScore(targetScore) {
+  stopScoreRoll();
+  const scoreEl = replayStage.querySelector('[data-score-target]');
+  if (!scoreEl) return;
+  if (reduceMotion.matches) {
+    scoreEl.textContent = String(targetScore);
+    scoreDropTriggered = true;
+    return;
+  }
+  const t0 = performance.now();
+  const duration = 700;
+  const step = (now) => {
+    if (activeView !== 'replay' || beats[beatIndex]?.id !== 'finale') {
+      scoreRollRaf = null;
+      return;
+    }
+    const p = Math.min(1, (now - t0) / duration);
+    const eased = 1 - (1 - p) ** 3;
+    scoreEl.textContent = String(Math.round(targetScore * eased));
+    if (p < 1) {
+      scoreRollRaf = requestAnimationFrame(step);
+    } else {
+      scoreDropTriggered = true;
+      scoreRollRaf = null;
+    }
+  };
+  scoreRollRaf = requestAnimationFrame(step);
+}
+
+function snapBeatToFinalState(beat) {
+  if (beat.id === 'rhythm') {
+    replayStage.querySelectorAll('[data-count]').forEach((el) => {
+      el.textContent = `${formatNumber(Number(el.dataset.count))}${el.dataset.suffix || ''}`;
+    });
+    spotlightTriggered = true;
+    replayStage.querySelector('.beat-rhythm')?.classList.add('spotlight');
+  }
+  if (beat.id === 'climax') {
+    climaxRevealed = true;
+    replayStage.querySelector('.beat-climax')?.classList.add('revealed');
+  }
+  if (beat.id === 'finale') {
+    const scoreEl = replayStage.querySelector('[data-score-target]');
+    if (scoreEl) scoreEl.textContent = String(beat.story?.score ?? 50);
+    scoreDropTriggered = true;
+  }
+}
+
 function enterBeat(index, { playClick = false } = {}) {
   beatIndex = Math.max(0, Math.min(beats.length - 1, index));
   beatElapsed = 0;
@@ -568,13 +625,18 @@ function enterBeat(index, { playClick = false } = {}) {
   climaxRevealed = reduceMotion.matches;
   scoreDropTriggered = false;
   stopConfetti();
+  stopScoreRoll();
   const beat = beats[beatIndex];
   replayEl.dataset.theme = beat.theme;
   replayStage.innerHTML = renderBeatMarkup(beat);
+  replayStage.scrollTop = 0;
   beatCounter.textContent = `${String(beatIndex + 1).padStart(2, '0')} / ${String(beats.length).padStart(2, '0')}`;
   $('#beat-prev').disabled = beatIndex === 0;
   updateRailProgress();
   if (playClick) audio.playTick(1 + beatIndex * 0.08);
+  if (replayPaused || reduceMotion.matches) {
+    snapBeatToFinalState(beat);
+  }
   if (beat.id === 'climax' && reduceMotion.matches) {
     audio.playRevealChime(beat.chimeVariant);
   }
@@ -582,6 +644,7 @@ function enterBeat(index, { playClick = false } = {}) {
     const score = beat.story?.score ?? 50;
     audio.playScoreDrop(score >= 70);
     launchConfetti();
+    if (!replayPaused && !reduceMotion.matches) animateFinaleScore(score);
   }
 }
 
@@ -1128,10 +1191,50 @@ progressRail.addEventListener('click', (e) => {
   if (seg) enterBeat(Number(seg.dataset.beat), { playClick: true });
 });
 
+let swipeStart = null;
+let swipeConsumed = false;
+
+replayStage.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1 || e.target.closest('button, a, input, form, label')) {
+    swipeStart = null;
+    return;
+  }
+  swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now() };
+  swipeConsumed = false;
+}, { passive: true });
+
+replayStage.addEventListener('touchend', (e) => {
+  if (!swipeStart || !e.changedTouches.length) return;
+  const dx = e.changedTouches[0].clientX - swipeStart.x;
+  const dy = e.changedTouches[0].clientY - swipeStart.y;
+  const dt = performance.now() - swipeStart.t;
+  swipeStart = null;
+  if (dt < 600 && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+    swipeConsumed = true;
+    if (dx < 0) {
+      if (beatIndex < beats.length - 1) enterBeat(beatIndex + 1, { playClick: true });
+      else openStudio('push');
+    } else if (beatIndex > 0) {
+      enterBeat(beatIndex - 1, { playClick: true });
+    }
+  }
+}, { passive: true });
+
 replayStage.addEventListener('click', (e) => {
-  if (e.target.closest('#finale-open-studio')) openStudio('push');
+  if (e.target.closest('#finale-open-studio')) { openStudio('push'); return; }
   const copyBtn = e.target.closest('#finale-copy-link');
-  if (copyBtn) copyReplayShareLink(copyBtn, { resetLabel: 'Copy 15s replay link' });
+  if (copyBtn) { copyReplayShareLink(copyBtn, { resetLabel: 'Copy 15s replay link' }); return; }
+  if (swipeConsumed) { swipeConsumed = false; return; }
+  if (e.target.closest('button, a, input, form, label')) return;
+  if (!replayCurtain.hidden) return;
+  // Reels-style tap left edge (prev beat) / tap right side (next beat)
+  const rect = replayStage.getBoundingClientRect();
+  const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+  if (relX < 0.28) {
+    if (beatIndex > 0) enterBeat(beatIndex - 1, { playClick: true });
+  } else if (beatIndex < beats.length - 1) {
+    enterBeat(beatIndex + 1, { playClick: true });
+  }
 });
 
 replayStage.addEventListener('submit', (e) => {
