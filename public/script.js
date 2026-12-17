@@ -96,7 +96,13 @@ function syncAudioPills(state = audio.getState()) {
   if (coverVibeBtn) {
     coverVibeBtn.dataset.playing = String(state.playing);
     const lbl = coverVibeBtn.querySelector('.vibe-label');
-    if (lbl) lbl.textContent = state.playing ? `${state.track.label} · On` : 'Preview beat';
+    if (lbl) {
+      lbl.textContent = state.playing
+        ? `${state.track.label} · On`
+        : state.track.id === 'off'
+          ? 'Beat off'
+          : 'Play beat';
+    }
   }
   if (recap && replayShareUrlInput) {
     replayShareUrlInput.value = buildReplayShareUrl(recap.profile.login).href;
@@ -226,6 +232,7 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
     });
 
     hydrateFullRecap();
+    clearCoverAudioUnlock();
 
     if (targetView === 'studio') {
       openStudio(historyMode);
@@ -245,11 +252,45 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
   }
 }
 
+let coverUnlockCleanup = null;
+
+function clearCoverAudioUnlock() {
+  if (coverUnlockCleanup) {
+    coverUnlockCleanup();
+    coverUnlockCleanup = null;
+  }
+}
+
+async function startCoverBeat() {
+  clearCoverAudioUnlock();
+  if (activeView !== 'cover') return;
+  const state = audio.getState();
+  if (state.track.id === 'off') {
+    syncAudioPills();
+    return;
+  }
+  const started = await audio.startForCover();
+  if (started || activeView !== 'cover') return;
+
+  // Browser blocked unmuted autoplay before first gesture: unlock on first interaction
+  const onFirstGesture = (e) => {
+    clearCoverAudioUnlock();
+    if (activeView !== 'cover') return;
+    if (e.target instanceof Element && e.target.closest('#cover-vibe-btn')) return;
+    if (audio.getState().track.id !== 'off') audio.startForCover();
+  };
+  window.addEventListener('pointerdown', onFirstGesture, true);
+  window.addEventListener('keydown', onFirstGesture, true);
+  coverUnlockCleanup = () => {
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+  };
+}
+
 function showCover(historyMode = 'push') {
   stopReplayLoop();
   stopConfetti();
   replayCurtain.hidden = true;
-  audio.stop();
   quickRequest?.abort();
   detailsRequest?.abort();
   quickRequest = null;
@@ -264,6 +305,7 @@ function showCover(historyMode = 'push') {
   if (historyMode === 'push') history.pushState(null, '', '/');
   window.scrollTo(0, 0);
   inputEl.focus({ preventScroll: true });
+  startCoverBeat();
 }
 
 // --- 15-SECOND WIDESCREEN REPLAY ENGINE ---
@@ -1108,7 +1150,10 @@ auraBannerEl?.addEventListener('submit', (e) => {
   if (nextUser) startProfile(nextUser, { userInitiated: true });
 });
 
-coverVibeBtn?.addEventListener('click', () => audio.togglePreview());
+coverVibeBtn?.addEventListener('click', () => {
+  clearCoverAudioUnlock();
+  audio.togglePreview();
+});
 
 replayShareBtn.addEventListener('click', (e) => copyReplayShareLink(e.currentTarget, { resetLabel: 'Share replay' }));
 $('#curtain-play-sound').addEventListener('click', () => dismissCurtain({ withSound: true }));
@@ -1194,8 +1239,10 @@ function openFromLocation() {
   const view = query.get('view') === 'studio' || query.get('step') === '3' ? 'studio' : 'replay';
   if (!user) {
     if (activeView !== 'cover') showCover('none');
+    else startCoverBeat();
     return;
   }
+  clearCoverAudioUnlock();
   if (recap?.profile.login.toLowerCase() === user.toLowerCase()) {
     loadCardFromQuery(query);
     const requestedTrack = query.get('track');

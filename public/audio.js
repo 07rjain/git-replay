@@ -309,10 +309,23 @@ export function createAudioController(onChange = () => {}) {
     });
   }
 
+  async function startForCover() {
+    if (audioTracks[trackIndex].id === 'off') {
+      playing = false;
+      emit();
+      return false;
+    }
+    if (playing && element && !element.paused) {
+      emit();
+      return true;
+    }
+    return startTrack(trackIndex, { allowAutoplayFallback: false, persist: false });
+  }
+
   async function togglePreview() {
     userChosenTrack = true;
     if (playing) {
-      pause();
+      await startTrack(audioTracks.length - 1, { persist: true });
       return audioTracks[trackIndex];
     }
     const targetIdx = audioTracks[trackIndex].src ? trackIndex : 0;
@@ -323,6 +336,7 @@ export function createAudioController(onChange = () => {}) {
 
   return {
     getState: () => ({ track: audioTracks[trackIndex], playing }),
+    startForCover,
     startForReplay,
     cycleTrack,
     togglePreview,
