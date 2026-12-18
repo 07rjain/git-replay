@@ -159,7 +159,7 @@ function setLookupStatus(text, isError = false) {
 }
 
 async function fetchRecap(user, signal, quick = false) {
-  const params = new URLSearchParams({ user });
+  const params = new URLSearchParams({ user: user.toLowerCase() });
   if (quick) params.set('view', 'quick');
   const res = await fetch(`/api/recap?${params}`, { signal });
   const data = await res.json();
@@ -233,7 +233,8 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
       if (activeView === 'studio') repaintCanvas();
     });
 
-    hydrateFullRecap();
+    if (['mix','compare'].includes(card.moment)) hydrateFullRecap();
+    else detailStatus = 'idle';
     clearCoverAudioUnlock();
 
     if (targetView === 'studio') {
@@ -983,7 +984,7 @@ function renderMilestonesCard() {
   const topDay = maxW === 0 ? '—' : leaders.length === 1 ? leaders[0].name : `${leaders.length} days tied`;
 
   const hours = ['00', '04', '08', '12', '16', '20'];
-  let todHtml = `<div class="mini-panel"><h4>Time of day (UTC)</h4><strong>${detailStatus === 'loading' ? 'Loading…' : 'Unavailable'}</strong><p>${detailStatus === 'loading' ? 'Reading recent public GitHub events.' : 'Not enough recent public events.'}</p></div>`;
+  let todHtml = detailStatus === 'idle' ? '' : `<div class="mini-panel"><h4>Time of day (UTC)</h4><strong>${detailStatus === 'loading' ? 'Loading…' : 'Unavailable'}</strong><p>${detailStatus === 'loading' ? 'Reading recent public GitHub events.' : 'Not enough recent public events.'}</p></div>`;
   if (recent && recent.total >= 8) {
     const maxH = Math.max(...recent.hours);
     const wins = recent.hours.flatMap((c, i) => (c === maxH ? [i] : []));
@@ -1016,6 +1017,12 @@ function renderMilestonesCard() {
 }
 
 function renderAnnualAndComparison() {
+  if (detailStatus === 'idle') {
+    return `<div class="bento-card"><div class="hydration-banner">
+      <span>Explore your commits, pull requests and year-over-year comparison.</span>
+      <button class="secondary-btn" id="retry-details" type="button">Load annual breakdown</button>
+    </div></div>`;
+  }
   if (detailStatus === 'loading') {
     return `<div class="bento-card"><div class="hydration-banner"><span>Loading full annual breakdown &amp; year-over-year comparison from GitHub…</span></div></div>`;
   }

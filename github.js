@@ -21,14 +21,34 @@ export class RecapError extends Error {
   }
 }
 
+let resumeAt = 0;
+async function githubFetch(url, options) {
+  if (Date.now() < resumeAt) throw new RecapError('GitHub is busy. Try again in a minute.',503);
+  const response = await fetch(url,options);
+  if (!response.ok) {
+    const {status} = response;
+    const api = new URL(url).hostname === 'api.github.com';
+    console.warn(JSON.stringify({event:'github_response',api,status}));
+    if (!api && [403,429,503].includes(status)) resumeAt = Date.now()+60000;
+  }
+  return response;
+}
+
+function apiHeaders() {
+  const headers = { Accept:'application/vnd.github+json' };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = 'Bearer '+process.env.GITHUB_TOKEN;
+  return headers;
+}
+
 async function githubPage(path, fragment = false, signal = AbortSignal.timeout(12_000)) {
   let response;
   try {
-    response = await fetch(new URL(path, origin), {
+    response = await githubFetch(new URL(path, origin), {
       headers: fragment ? { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' } : undefined,
       signal,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof RecapError) throw error;
     throw new RecapError('GitHub took too long to respond. Try again in a moment.', 502);
   }
   if (response.status === 404) throw new RecapError('That GitHub profile couldn’t be found.', 404);
@@ -173,8 +193,8 @@ async function readTimeline({ profile, through, days, peak, activity }) {
     months.splice(months.indexOf(peak.month), 1);
   }
   // Use exact monthly windows. The full-year profile fragment only returns the first month of activity.
-  for (let index = 0; index < months.length && !signal.aborted; index += 4) {
-    await Promise.all(months.slice(index, index + 4).map(async (month) => {
+  for (let index = 0; index < months.length && !signal.aborted; index += 2) {
+    await Promise.all(months.slice(index, index + 2).map(async (month) => {
       result.set(month, await getMonthActivity(profile.login, month, through, signal));
     }));
   }
@@ -228,8 +248,8 @@ export function readProfileExtras($) {
 
 async function recentActivity(login, from, through, timeoutMs = 4_000) {
   try {
-    const response = await fetch(`https://api.github.com/users/${login}/events/public?per_page=100`, {
-      headers: { Accept: 'application/vnd.github+json' },
+    const response = await githubFetch(`https://api.github.com/users/${login}/events/public?per_page=100`, {
+      headers: apiHeaders(),
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) return null;
@@ -266,8 +286,8 @@ async function repositoryContext(repos) {
   return Promise.all(repos.map(async (repo) => {
     try {
       const path = repo.name.split('/').map(encodeURIComponent).join('/');
-      const response = await fetch(`https://api.github.com/repos/${path}`, {
-        headers: { Accept: 'application/vnd.github+json' },
+      const response = await githubFetch(`https://api.github.com/repos/${path}`, {
+        headers: apiHeaders(),
         signal: AbortSignal.timeout(3_000),
       });
       if (!response.ok) return repo;
@@ -281,26 +301,27 @@ async function repositoryContext(repos) {
   }));
 }
 
-export async function buildPreview(username, now = new Date()) {
+export async function calendarDays(username, now) {
+  const from = now.getUTCFullYear()+'-01-01';
+  const through = isoDate(now);
+  const calendar = await githubPage(`/users/${username}/contributions?from=${from}&to=${through}`);
+  return readCalendar(calendar,from,through);
+}
+
+export async function buildPreview(username, now = new Date(), calendar = calendarDays(username,now)) {
   const year = now.getUTCFullYear();
   const from = `${year}-01-01`;
   const through = isoDate(now);
   const span = `from=${from}&to=${through}`;
-  const [profile, calendar] = await Promise.all([
-    githubPage(`/${username}`),
-    githubPage(`/users/${username}/contributions?${span}`),
-  ]);
+  const [profile, days] = await Promise.all([githubPage('/'+username),calendar]);
   const login = profile('.vcard-username').first().text().trim();
   if (!/^[\da-z-]{1,39}$/i.test(login)) throw new RecapError('Enter an individual GitHub username.', 404);
   const name = profile('.vcard-fullname').first().text().trim() || login;
   const avatar = profile('meta[property="og:image"]').attr('content');
   const extras = readProfileExtras(profile);
-  const days = readCalendar(calendar, from, through);
+
   const summary = summarizeCalendar(days);
-  const [activity, recent] = await Promise.all([
-    summary.peak ? getMonthActivity(login, summary.peak.month, through, AbortSignal.timeout(2_000)) : null,
-    summary.total > 0 ? recentActivity(login, from, through, 1_500) : null,
-  ]);
+  const activity = summary.peak ? await getMonthActivity(login, summary.peak.month, through, AbortSignal.timeout(3500)) : null;
   return {
     profile: {
       login,
@@ -308,16 +329,46 @@ export async function buildPreview(username, now = new Date()) {
       avatar: avatar?.startsWith('https://avatars.githubusercontent.com/') ? avatar : null,
       ...extras,
     },
-    year, from, through, days, ...summary, activity, recent,
+    year, from, through, days, ...summary, activity, recent:null,
     source: `${origin}/${login}?tab=overview&${span}`,
   };
+}
+
+// Use only a public-read token. Never expose private repository information.
+async function annualTimeline(preview) {
+  if (!process.env.GITHUB_TOKEN) return readTimeline(preview);
+  const {profile,from,through,days} = preview;
+  const monthsExpected = new Set(days.filter(day=>day.count).map(day=>day.date.slice(0,7))).size;
+  const annual = {...emptyCounts(),monthsExpected,monthsRead:0};
+  try {
+    const response = await githubFetch('https://api.github.com/graphql',{
+      method:'POST',headers:{...apiHeaders(),'Content-Type':'application/json'},signal:AbortSignal.timeout(6000),
+      body:JSON.stringify({
+        query:`query($login:String!, $from:DateTime!, $to:DateTime!) {
+          user(login:$login){ contributionsCollection(from:$from,to:$to) {
+            commits:totalCommitContributions pulls:totalPullRequestContributions
+            reviews:totalPullRequestReviewContributions issues:totalIssueContributions
+          } }
+        }`,
+        variables:{login:profile.login,from:from+'T00:00:00Z',to:through+'T23:59:59Z'}
+      })
+    });
+    const result = response.ok && await response.json();
+    const counts = result?.data?.user?.contributionsCollection;
+    if (result.errors || !countKeys.every(k=>Number.isSafeInteger(counts?.[k]))) throw new Error();
+    Object.assign(annual,counts,{monthsRead:monthsExpected});
+  } catch {
+    console.warn(JSON.stringify({event:'annual_unavailable'}));
+    return {annual:null,monthlyActivity:new Map()};
+  }
+  return {annual,monthlyActivity:new Map()};
 }
 
 export async function expandRecap(preview, now = new Date()) {
   const { profile: { login }, from, through, peak } = preview;
   const context = preview.activity?.repos.length ? repositoryContext(preview.activity.repos) : null;
   const [{ annual, monthlyActivity }, recent, previous, contextualRepos] = await Promise.all([
-    readTimeline(preview),
+    annualTimeline(preview),
     preview.recent ? Promise.resolve(preview.recent) : recentActivity(login, from, through),
     priorYearActivity(login, now),
     context,
