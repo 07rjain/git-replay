@@ -8,14 +8,32 @@ const now = new Date('2026-01-01T12:00:00Z');
 const req = { socket: { remoteAddress: '127.0.0.1' }, headers: {} };
 const calendar =
   '<table><tr><td class="ContributionCalendar-day" data-date="2026-01-01" id="cell" data-level="4"></td></tr></table><tool-tip for="cell">3 contributions</tool-tip>';
-test('cold social tags point to an absolute PNG for both landing page and profile', () => {
+test('cold social tags point to clean .png paths for landing page and profile, and both PNG cards render without crashing', () => {
   for (const user of ['', '07rjain']) {
-    const $ = load(socialHead('<title>Git Replay</title>', user, 'https://git-replay.subdomain.wtf', 2026));
-    const image = 'https://git-replay.subdomain.wtf/graph.png' + (user ? '?user=07rjain' : '');
+    const $ = load(
+      socialHead(
+        '<meta name="description" content="default"><title>Git Replay</title>',
+        user,
+        'https://git-replay.subdomain.wtf',
+        2026,
+      ),
+    );
+    const image = 'https://git-replay.subdomain.wtf/og/' + (user ? '07rjain.png' : 'default.png');
     assert.equal($('[property="og:image"]').attr('content'), image);
+    assert.equal($('[property="og:image:secure_url"]').attr('content'), image);
     assert.equal($('[name="twitter:image"]').attr('content'), image);
     assert.equal($('[name="twitter:card"]').attr('content'), 'summary_large_image');
+    assert.equal($('link[rel="canonical"]').attr('href'), 'https://git-replay.subdomain.wtf' + (user ? '/u/07rjain' : '/'));
   }
+  const defaultPng = card(
+    '',
+    Array.from({ length: 365 }, (_, i) => ({ level: (i * i + 7 * i + Math.floor(i / 8)) % 5 })),
+    2026,
+  );
+  assert.equal(defaultPng.toString('ascii', 1, 4), 'PNG');
+  assert.equal(defaultPng.readUInt32BE(16), 1200);
+  assert.equal(defaultPng.readUInt32BE(20), 630);
+
   const png = card('07rjain', [{ date: '2026-01-01', count: 3, level: 4 }], 2026);
   assert.equal(png.toString('ascii', 1, 4), 'PNG');
   assert.equal(png.readUInt32BE(16), 1200);

@@ -8,7 +8,9 @@ const green = ['#e5e9df', '#b0ee90', '#64d868', '#21a748', '#086633'];
 
 // Only validated GitHub handles and computed numbers enter the SVG.
 export function card(user, days, year) {
-  const { total, activeDays, longestStreak } = summarizeCalendar(days);
+  const { total, activeDays, longestStreak } = user
+    ? summarizeCalendar(days)
+    : { total: 0, activeDays: 0, longestStreak: 0 };
   const offset = new Date(Date.UTC(year, 0, 1)).getUTCDay();
   const text = (x, y, size, label, color = ink, anchor = 'start') =>
     `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}">${label}</text>`;
@@ -52,13 +54,17 @@ export function card(user, days, year) {
   return new Resvg(svg, { font: { loadSystemFonts: false, fontFiles: [font] } }).render().asPng();
 }
 
-export function socialHead(html, user, origin, year) {
-  const query = user ? '?user=' + user : '';
+export function socialHead(html, user, origin, year, pagePath = '') {
+  const path = pagePath || (user ? `/u/${encodeURIComponent(user)}` : '/');
+  const pageUrl = origin + path;
+  const domain = new URL(origin).host;
   const title = user ? `@${user}’s ${year} Git Replay` : 'Git Replay — Your year on GitHub';
   const description = user
     ? `See @${user}’s contribution graph, active days and longest streak in a 15-second replay.`
     : 'Turn your GitHub contribution graph into a 15-second replay and discover your Dev Aura score.';
-  const image = origin + '/graph.png' + query;
+  const image = user
+    ? `${origin}/og/${encodeURIComponent(user)}.png`
+    : `${origin}/og/default.png`;
   const alt = user
     ? `@${user}’s ${year} GitHub contribution calendar and streak statistics`
     : 'Git Replay — Your year on GitHub';
@@ -67,24 +73,31 @@ export function socialHead(html, user, origin, year) {
     'og:site_name': 'Git Replay',
     'og:title': title,
     'og:description': description,
-    'og:url': origin + '/' + query,
+    'og:url': pageUrl,
     'og:image': image,
+    'og:image:secure_url': image,
     'og:image:width': 1200,
     'og:image:height': 630,
     'og:image:type': 'image/png',
     'og:image:alt': alt,
     'twitter:card': 'summary_large_image',
+    'twitter:domain': domain,
+    'twitter:url': pageUrl,
     'twitter:title': title,
     'twitter:description': description,
     'twitter:image': image,
     'twitter:image:alt': alt,
   };
-  const meta = Object.entries(tags)
-    .map(
+  const meta = [
+    `<link rel="canonical" href="${pageUrl}">`,
+    ...Object.entries(tags).map(
       ([key, value]) => `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${value}">`,
-    )
-    .join('\n  ');
-  return html.replace(
+    ),
+  ].join('\n  ');
+  const withDesc = user
+    ? html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${description}">`)
+    : html;
+  return withDesc.replace(
     /<title>.*?<\/title>/,
     (old) => (user ? '<title>' + title + '</title>' : old) + '\n  ' + meta,
   );

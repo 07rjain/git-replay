@@ -116,8 +116,7 @@ function canShareLink() {
 }
 
 function buildReplayShareUrl(user) {
-  const url = new URL('/', location.origin);
-  url.searchParams.set('user', user);
+  const url = new URL(`/u/${encodeURIComponent(user)}`, location.origin);
   const state = audio.getState();
   const defaultTrack = recap ? deriveProfileStory(recap).archetype.defaultTrack : 'lofi';
   if (state.playing && state.track.id !== 'off' && state.track.id !== defaultTrack) {
@@ -128,8 +127,7 @@ function buildReplayShareUrl(user) {
 
 function buildUrl(user, view = 'replay') {
   if (view === 'replay') return buildReplayShareUrl(user);
-  const url = new URL('/', location.origin);
-  url.searchParams.set('user', user);
+  const url = new URL(`/u/${encodeURIComponent(user)}`, location.origin);
   const defaultPalette = recap ? deriveProfileStory(recap).archetype.defaultPalette : 'obsidian';
   url.searchParams.set('view', 'studio');
   if (card.style !== 'editorial') url.searchParams.set('style', card.style);
@@ -1484,7 +1482,8 @@ $('#about-try-sample').addEventListener('click', () => {
 
 function openFromLocation() {
   const query = new URLSearchParams(location.search);
-  const user = query.get('user');
+  const pathUser = location.pathname.match(/^\/u\/([^/]+)\/?$/)?.[1];
+  const user = pathUser ? decodeURIComponent(pathUser) : query.get('user');
   const view = query.get('view') === 'studio' || query.get('step') === '3' ? 'studio' : 'replay';
   if (!user) {
     if (activeView !== 'cover') showCover('none');
