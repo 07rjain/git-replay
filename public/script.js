@@ -53,6 +53,15 @@ let scoreDropTriggered = false;
 
 let recap = null;
 let avatar = null;
+const warmedOg = new Set();
+function warmOgImage(login) {
+  const key = login?.toLowerCase();
+  if (!key || warmedOg.has(key)) return;
+  warmedOg.add(key);
+  fetch(`/og/${encodeURIComponent(key)}.png`, { priority: 'low' }).catch(() => {
+    warmedOg.delete(key);
+  });
+}
 let quickRequest = null;
 let detailsRequest = null;
 let detailStatus = 'loading';
@@ -230,6 +239,7 @@ async function startProfile(rawValue, { historyMode = 'push', targetView = 'repl
       avatar = img;
       if (activeView === 'studio') repaintCanvas();
     });
+    warmOgImage(data.profile.login);
 
     if (['mix','compare'].includes(card.moment)) hydrateFullRecap();
     else detailStatus = 'idle';

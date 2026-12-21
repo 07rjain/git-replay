@@ -7,7 +7,8 @@ import { card, socialHead } from './social.js';
 const port = Number(process.env.PORT ?? 4173);
 const host = process.env.HOST ?? '127.0.0.1';
 const images = new WeakMap();
-const imageCache = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
+const imageCache = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400';
+const socialBotRe = /Twitterbot|redditbot|WhatsApp|Discordbot|Slackbot|LinkedInBot|facebookexternalhit|Embedly|TelegramBot/i;
 let defaultCardYear = 0;
 let defaultCard = null;
 const assets = new Map([
@@ -120,6 +121,16 @@ createServer(async (request, response) => {
         ? 'http://' + domain
         : 'https://git-replay.subdomain.wtf';
       const safeUser = validUser.test(routeUser) ? routeUser : '';
+      if (safeUser && request.method === 'GET' && origin.startsWith('https://') && socialBotRe.test(request.headers['user-agent'] || '')) {
+        // Warm the Edge CDN cache for /og/<user>.png before returning HTML so Twitterbot's tight image fetch hits cache instantly.
+        try {
+          const warm = await fetch(`${origin}/og/${encodeURIComponent(safeUser.toLowerCase())}.png`, {
+            headers: { 'User-Agent': 'GitReplay-Warm/1.0' },
+            signal: AbortSignal.timeout(4200),
+          });
+          await warm.body?.cancel();
+        } catch {}
+      }
       const pagePath = profilePathMatch && safeUser
         ? `/u/${encodeURIComponent(safeUser)}`
         : safeUser

@@ -9,7 +9,7 @@ const req = { socket: { remoteAddress: '127.0.0.1' }, headers: {} };
 const calendar =
   '<table><tr><td class="ContributionCalendar-day" data-date="2026-01-01" id="cell" data-level="4"></td></tr></table><tool-tip for="cell">3 contributions</tool-tip>';
 test('cold social tags point to clean .png paths for landing page and profile, and both PNG cards render without crashing', () => {
-  for (const user of ['', '07rjain']) {
+  for (const user of ['', '07rjain', 'Rich-Harris']) {
     const $ = load(
       socialHead(
         '<meta name="description" content="default"><title>Git Replay</title>',
@@ -18,12 +18,12 @@ test('cold social tags point to clean .png paths for landing page and profile, a
         2026,
       ),
     );
-    const image = 'https://git-replay.subdomain.wtf/og/' + (user ? '07rjain.png' : 'default.png');
+    const image = 'https://git-replay.subdomain.wtf/og/' + (user ? `${user.toLowerCase()}.png` : 'default.png');
     assert.equal($('[property="og:image"]').attr('content'), image);
     assert.equal($('[property="og:image:secure_url"]').attr('content'), image);
     assert.equal($('[name="twitter:image"]').attr('content'), image);
     assert.equal($('[name="twitter:card"]').attr('content'), 'summary_large_image');
-    assert.equal($('link[rel="canonical"]').attr('href'), 'https://git-replay.subdomain.wtf' + (user ? '/u/07rjain' : '/'));
+    assert.equal($('link[rel="canonical"]').attr('href'), 'https://git-replay.subdomain.wtf' + (user ? `/u/${user}` : '/'));
   }
   const defaultPng = card(
     '',

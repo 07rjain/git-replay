@@ -63,7 +63,7 @@ export function socialHead(html, user, origin, year, pagePath = '') {
     ? `See @${user}’s contribution graph, active days and longest streak in a 15-second replay.`
     : 'Turn your GitHub contribution graph into a 15-second replay and discover your Dev Aura score.';
   const image = user
-    ? `${origin}/og/${encodeURIComponent(user)}.png`
+    ? `${origin}/og/${encodeURIComponent(user.toLowerCase())}.png`
     : `${origin}/og/default.png`;
   const alt = user
     ? `@${user}’s ${year} GitHub contribution calendar and streak statistics`
